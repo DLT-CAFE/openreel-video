@@ -1,5 +1,6 @@
 import { useEffect, useCallback, useRef, useState, lazy, Suspense } from "react";
 import { installWebMcpBridge } from "./services/dltcafe/mcp-web-bridge"; // DLT Cafe
+import { PairFromLink } from "./components/dltcafe/PairFromLink"; // DLT Cafe
 import { ToastContainer } from "./components/Toast";
 import { MobileBlocker } from "./components/MobileBlocker";
 import { WelcomeScreen } from "./components/welcome";
@@ -165,6 +166,7 @@ function App() {
   return (
     <div className="h-screen h-[100dvh] w-screen bg-background text-text-primary overflow-hidden">
       <MobileBlocker />
+      <PairFromLink />{/* DLT Cafe: pairing links from `openreel-mcp pair` */}
       {isSharePage ? (
         <Suspense fallback={<LoadingSpinner message="Loading shared video..." />}>
           <SharePage shareId={params.shareId!} />

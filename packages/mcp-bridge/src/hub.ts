@@ -27,7 +27,7 @@ import {
   type HubMessage,
   type TabMessage,
 } from "./protocol";
-import type { HubState } from "./state";
+import { newPairToken, writeHubState, type HubState } from "./state";
 import { toolsCacheFile } from "./paths";
 import { buildStylesIndex, contentType, readStylesRoot, resolveStyleFile, writeStylesRoot } from "./styles";
 
@@ -44,6 +44,8 @@ export interface HubOptions {
   readonly waitForTabMs?: number;
   /** Path of the openreel-mcp binary, shown in the web Settings so the config snippet is exact. */
   readonly cliPath?: string;
+  /** Where rotated pairing codes are saved (defaults to the hub state file). */
+  readonly stateFile?: string;
 }
 
 export interface RunningHub {
@@ -267,6 +269,20 @@ export function startHub(options: HubOptions): Promise<RunningHub> {
       const sm = /^\/styles\/k\/([^/]+)\/(.*)$/.exec(url.pathname);
       if (sm) {
         await serveStyles(req, res, decodeURIComponent(sm[1]), sm[2], origin);
+        return;
+      }
+      // New pairing code (Settings > MCP in the desktop app): local callers with the shim token only.
+      // Every paired tab is dropped and must pair again with the new code.
+      if (url.pathname === "/pair/rotate" && req.method === "POST") {
+        if (origin || !tokenMatches(bearer(req), state.shimToken)) {
+          sendJson(res, 403, { error: "Forbidden" });
+          return;
+        }
+        state.pairToken = newPairToken();
+        writeHubState(state, options.stateFile);
+        for (const ws of [...tabs]) ws.close(4401, "Pairing code changed");
+        log("pairing code rotated; paired tabs dropped");
+        sendJson(res, 200, { ok: true, pairToken: state.pairToken });
         return;
       }
       if (url.pathname !== HUB_MCP_PATH || req.method !== "POST") {

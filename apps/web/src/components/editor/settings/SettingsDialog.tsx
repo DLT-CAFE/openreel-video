@@ -32,6 +32,7 @@ export const SettingsDialog: React.FC = () => {
       purpose="form"
     >
       <Layout
+        className="min-w-0" /* DLT Cafe: long MCP paths must not widen the dialog */
         header={
           <DialogHeader
             title="Settings"
@@ -41,7 +42,7 @@ export const SettingsDialog: React.FC = () => {
           />
         }
         content={
-          <LayoutContent className="max-h-[70vh] overflow-y-auto">
+          <LayoutContent className="max-h-[70vh] min-w-0 overflow-y-auto overflow-x-hidden">
             <Tabs
               value={settingsTab}
               onValueChange={(value) => setTab(value as SettingsTab)}

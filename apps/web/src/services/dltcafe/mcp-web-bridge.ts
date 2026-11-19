@@ -22,6 +22,8 @@ interface WebBridgeState {
   code: string | null;
   port: number;
   hubCliPath: string | null;
+  /** null = not checked yet. */
+  hubRunning: boolean | null;
   callsServed: number;
 }
 
@@ -49,6 +51,7 @@ export const useWebMcpBridge = create<WebBridgeState>(() => ({
   code: initialCode,
   port: initialPort,
   hubCliPath: null,
+  hubRunning: null,
   callsServed: 0,
 }));
 
@@ -76,14 +79,22 @@ async function loadHandler(): Promise<Handler> {
   return handler;
 }
 
-async function fetchHubInfo(port: number): Promise<void> {
+async function fetchHubInfo(port: number): Promise<boolean> {
   try {
-    const res = await fetch(`http://127.0.0.1:${port}/health`);
-    const info = (await res.json()) as { cliPath?: string };
-    useWebMcpBridge.setState({ hubCliPath: info.cliPath ?? null });
+    const res = await fetch(`http://127.0.0.1:${port}/health`, { cache: "no-store" });
+    const info = (await res.json()) as { cliPath?: string; name?: string };
+    const running = info.name === "openreel-mcp-hub";
+    useWebMcpBridge.setState({ hubCliPath: info.cliPath ?? null, hubRunning: running });
+    return running;
   } catch {
-    // hub not running
+    useWebMcpBridge.setState({ hubRunning: false });
+    return false;
   }
+}
+
+/** Is the local connector (openreel-mcp hub) answering? Used by Settings > MCP. */
+export function checkWebMcpHub(): Promise<boolean> {
+  return fetchHubInfo(useWebMcpBridge.getState().port);
 }
 
 function connect(): void {

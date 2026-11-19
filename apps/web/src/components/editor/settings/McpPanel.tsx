@@ -8,6 +8,7 @@ import { useSettingsStore } from "../../../stores/settings-store";
 import { toast } from "../../../stores/notification-store";
 import type { OpenReelMcpStatus } from "../../../types/global";
 import { McpWebSection } from "./McpWebSection"; // DLT Cafe
+import { McpDesktopPairing } from "./McpDesktopPairing"; // DLT Cafe
 
 const isDesktop = (): boolean =>
   typeof window !== "undefined" && window.openreel?.platform === "desktop";
@@ -216,6 +217,10 @@ export const McpPanel: React.FC = () => {
           icon={<Wifi size={14} aria-hidden />}
         />
       </div>
+
+      <div className="h-px bg-border" />
+
+      <McpDesktopPairing />{/* DLT Cafe: code for pairing a browser tab */}
 
       <div className="h-px bg-border" />
 

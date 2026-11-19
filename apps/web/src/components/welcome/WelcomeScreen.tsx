@@ -7,6 +7,7 @@ import { useUIStore } from "../../stores/ui-store";
 import { useRouter } from "../../hooks/use-router";
 import { useEditorPreload } from "../../hooks/useEditorPreload";
 import { HomeScreen } from "../dltcafe/home/HomeScreen";
+import { SettingsDialog } from "../editor/settings/SettingsDialog";
 
 const TemplateGallery = lazy(() =>
   import("./TemplateGallery").then((module) => ({ default: module.TemplateGallery })),
@@ -42,6 +43,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ initialTab }) => {
           </Suspense>
         }
       />
+      {/* the home screen's gear (Settings, incl. MCP pairing); the editor's top bar mounts its own */}
+      <SettingsDialog />
     </div>
   );
 };

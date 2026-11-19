@@ -264,6 +264,9 @@ declare global {
       /** DLT Cafe: the on-disk path of a picked or dropped file (Electron webUtils). */
       dltcafe?: {
         pathForFile(file: File): string;
+        getWebPairing?(): Promise<OpenReelWebPairing>;
+        rotateWebPairing?(): Promise<OpenReelWebPairing | null>;
+        installCommandLineTool?(): Promise<{ ok: boolean; message: string; path: string }>;
       };
       mcp?: {
         onRequest(
@@ -323,4 +326,14 @@ declare global {
       };
     };
   }
+}
+
+/** DLT Cafe: browser pairing as the desktop app sees it (Settings > MCP). */
+export interface OpenReelWebPairing {
+  readonly running: boolean;
+  readonly port: number;
+  readonly code: string;
+  readonly webUrl: string;
+  readonly pairLink: string;
+  readonly cli: { readonly installed: boolean; readonly path: string; readonly onPath: boolean };
 }

@@ -9,6 +9,10 @@ contextBridge.exposeInMainWorld("openreel", {
   // DLT Cafe: paths of picked files, so "Use this style" can hand real footage paths to Claude.
   dltcafe: {
     pathForFile: (file: File) => webUtils.getPathForFile(file),
+    // Browser pairing code (Settings > MCP) and the `openreel-mcp` command.
+    getWebPairing: () => ipcRenderer.invoke("dltcafe:pairing:get"),
+    rotateWebPairing: () => ipcRenderer.invoke("dltcafe:pairing:rotate"),
+    installCommandLineTool: () => ipcRenderer.invoke("dltcafe:cli:install"),
   },
   onMenuAction: (cb: (id: string) => void) => {
     const handler = (_event: unknown, id: string) => cb(id);

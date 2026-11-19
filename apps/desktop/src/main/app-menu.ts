@@ -19,6 +19,7 @@ export function buildMenuTemplate(platform: string): MenuNode[] {
       submenu: [
         { label: "About OpenReel", role: "about" },
         { label: "Settings…", accelerator: "Cmd+,", actionId: "settings" },
+        { label: "Install Command Line Tool…", actionId: "dltcafe.installCli" }, // DLT Cafe
         { label: "Quit", role: "quit", accelerator: "Cmd+Q" },
       ],
     });

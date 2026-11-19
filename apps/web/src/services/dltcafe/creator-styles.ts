@@ -144,3 +144,11 @@ export function filterStyles(
     return q.split(/\s+/).every((w) => hay.includes(w));
   });
 }
+
+// Once a browser tab gets paired, load the styles that couldn't load before.
+useWebMcpBridge.subscribe((s, prev) => {
+  if (s.status === "paired" && prev.status !== "paired") {
+    const st = useCreatorStyles.getState().status;
+    if (st === "unpaired" || st === "error") void useCreatorStyles.getState().load(true);
+  }
+});

@@ -15,7 +15,7 @@ let dir: string;
 beforeEach(async () => {
   dir = mkdtempSync(path.join(os.tmpdir(), "orhub-"));
   state = { port: 0, shimToken: "s".repeat(64), pairToken: "abcd-ef01-2345-6789" };
-  hub = await startHub({ state, toolsCache: path.join(dir, "tools.json"), waitForTabMs: 200 });
+  hub = await startHub({ state, toolsCache: path.join(dir, "tools.json"), stateFile: path.join(dir, "state.json"), waitForTabMs: 200 });
 });
 afterEach(async () => {
   await hub.close();
@@ -100,5 +100,17 @@ describe("hub routing", () => {
     // with the tab gone, the cached list still answers tools/list
     const cached = (await mcp({ jsonrpc: "2.0", id: 3, method: "tools/list" })) as { result: { tools: unknown[] } };
     expect(cached.result.tools).toHaveLength(1);
+  });
+});
+
+describe("pairing code rotation", () => {
+  it("needs the shim token, issues a new code and drops paired tabs", async () => {
+    const ws = await pairedTab(() => []);
+    const closed = new Promise<number>((resolve) => ws.on("close", (c) => resolve(c)));
+    await expect(postJson({ host: "127.0.0.1", port: hub.port, path: "/pair/rotate", token: "wrong" }, {})).rejects.toThrow(/403/);
+    const old = state.pairToken;
+    const res = (await postJson({ host: "127.0.0.1", port: hub.port, path: "/pair/rotate", token: state.shimToken }, {})) as { pairToken: string };
+    expect(res.pairToken).not.toBe(old);
+    expect(await closed).toBe(4401);
   });
 });

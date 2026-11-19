@@ -25,6 +25,7 @@ import { getKeyStore } from "./ipc/keychain";
 import { cloudFetch } from "./ipc/cloud";
 import { applyWindowControl, windowIsMaximized } from "./window-controls";
 import { installApplicationMenu, sendMenuAction } from "./app-menu";
+import { getWebPairing, installCommandLineTool, rotateWebPairing } from "./dltcafe-pairing"; // DLT Cafe
 import { attachUnsavedGuard, markQuitting } from "./lifecycle";
 import { initAutoUpdater } from "./updater";
 import { initCrashReporter, reportError } from "./crash-reporter";
@@ -146,6 +147,10 @@ app.whenReady().then(() => {
   if (!hasSingleInstanceLock) return;
   handleAppScheme(rendererRoot());
   handle(CHANNELS.probeHardware, z.undefined(), () => collectHardwareInfo());
+  // DLT Cafe: browser pairing code + `openreel-mcp` command (Settings > MCP)
+  handle("dltcafe:pairing:get", z.undefined(), () => getWebPairing());
+  handle("dltcafe:pairing:rotate", z.undefined(), () => rotateWebPairing());
+  handle("dltcafe:cli:install", z.undefined(), () => installCommandLineTool());
   handle(CHANNELS.fsShowSaveDialog, saveDialogArgsSchema, showSaveDialog);
   handle(CHANNELS.fsShowOpenDialog, openDialogArgsSchema, showOpenDialog);
   handle(CHANNELS.fsReadFile, readFileArgsSchema, readTextFile);

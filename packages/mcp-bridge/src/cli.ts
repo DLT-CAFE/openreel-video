@@ -41,10 +41,12 @@ async function main(): Promise<void> {
     }
     case "pair": {
       const state = await ensureHub(cliPath);
+      const web = (process.env.OPENREEL_WEB_URL ?? "http://localhost:5174").replace(/\/+$/, "");
       process.stdout.write(
         `OpenReel web bridge is running on 127.0.0.1:${state.port}.\n` +
           `Pairing code: ${state.pairToken}\n` +
-          "Paste it in OpenReel (browser) > Settings > MCP > Pair this tab.\n",
+          `Pairing link (opens OpenReel and asks to pair): ${web}/#/welcome?pair=${state.pairToken}\n` +
+          "Or paste the code in OpenReel (browser) > Settings > MCP > Pair this tab.\n",
       );
       return;
     }
