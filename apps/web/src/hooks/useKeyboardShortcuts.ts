@@ -22,6 +22,7 @@ import {
 } from "../utils/timeline-item-actions";
 import { stepEditingFrame, editingFrameStepSeconds } from "../components/editor/editing-frame-rate";
 import { resolvePlaybackLoop } from "../utils/playback-loop";
+import { endReverse, shuttleForward, shuttleReverse, shuttleStop } from "../services/dltcafe/shuttle"; // DLT Cafe
 
 export function useKeyboardShortcuts() {
   const [showShortcutsOverlay, setShowShortcutsOverlay] = useState(false);
@@ -63,6 +64,7 @@ export function useKeyboardShortcuts() {
       }
     };
     const seek = (position: number) => {
+      endReverse(); // DLT Cafe: a jump ends J reverse play
       const timeline = useTimelineStore.getState();
       timeline.pause();
       timeline.seekTo(Math.min(timelineEnd(), Math.max(0, position)));
@@ -138,7 +140,10 @@ export function useKeyboardShortcuts() {
     };
 
     const handlers: Array<[string, ShortcutHandler]> = [
-      ["playback.playPause", () => useTimelineStore.getState().togglePlayback()],
+      ["playback.playPause", () => { endReverse(); useTimelineStore.getState().togglePlayback(); }],
+      ["playback.shuttleReverse", () => shuttleReverse()],
+      ["playback.stop", () => shuttleStop()],
+      ["playback.shuttleForward", () => shuttleForward()],
       ["playback.frameBack", () => stepFrame(-1)],
       ["playback.frameForward", () => stepFrame(1)],
       ["playback.secondBack", () => seekRelative(-1)],

@@ -36,7 +36,8 @@ export const Playhead: React.FC<PlayheadProps> = ({
           left: -7,
           width: 15,
           height: 13,
-          background: "#1d1d1f",
+          background: "var(--dltcafe-playhead, #1d1d1f)", // DLT Cafe: themed (was black in dark mode)
+          filter: "drop-shadow(0 0 1px var(--dltcafe-playhead-halo, transparent))",
           borderRadius: "3px 3px 0 0",
           clipPath: "polygon(0 0,100% 0,100% 65%,50% 100%,0 65%)",
         }}
@@ -47,9 +48,10 @@ export const Playhead: React.FC<PlayheadProps> = ({
         style={{
           top: 0,
           bottom: 0,
-          left: 0,
-          width: "1px",
-          background: "#1d1d1f",
+          left: -0.5,
+          width: "2px",
+          background: "var(--dltcafe-playhead, #1d1d1f)",
+          boxShadow: "0 0 0 0.5px var(--dltcafe-playhead-halo, transparent)",
         }}
       />
     </div>

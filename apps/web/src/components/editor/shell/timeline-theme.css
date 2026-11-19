@@ -1,0 +1,21 @@
+/* DLT Cafe: timeline colours that follow the theme.
+   - Track dividers were Tailwind's default light grey (border-border/50 doesn't resolve with our
+     colour tokens), so they showed as bright white lines in dark mode. Now a quiet divider.
+   - The playhead was hard-coded near-black: invisible in dark mode. Now light in dark, dark in light. */
+:root,
+[data-theme="light"] {
+  --dltcafe-divider: rgba(20, 20, 30, 0.1);
+  --dltcafe-playhead: #18181b;
+  --dltcafe-playhead-halo: rgba(255, 255, 255, 0.85);
+}
+[data-theme="dark"],
+.dark {
+  --dltcafe-divider: rgba(255, 255, 255, 0.08);
+  --dltcafe-playhead: #f4f4f5;
+  --dltcafe-playhead-halo: rgba(0, 0, 0, 0.55);
+}
+[data-tour="timeline"] .border-border\/50,
+[data-tour="timeline"] .border-border\/30,
+[data-tour="timeline"] .border-border\/20 {
+  border-color: var(--dltcafe-divider) !important;
+}
