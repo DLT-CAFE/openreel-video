@@ -5,7 +5,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import {
   Archive, ArrowRight, Clapperboard, Clock, FolderKanban, House, LayoutTemplate, Monitor, Moon, Palette, Plus, Search, Settings, Smartphone, Square, Sun, SunMoon, Trash2,
 } from "lucide-react";
-import { OpenReelMark } from "../../../desktop/brand/OpenReelMark";
+import { BrandMark } from "../brand/BrandMark";
+import { BRAND } from "../../../dltcafe-brand";
 import { useProjectStore } from "../../../stores/project-store";
 import { useThemeStore } from "../../../stores/theme-store";
 import { useSettingsStore } from "../../../stores/settings-store";
@@ -100,8 +101,8 @@ export const HomeScreen: React.FC<{
     <div className="flex h-full min-h-0 w-full flex-col bg-bg text-fg" data-testid="home-screen">
       <header className="flex h-12 shrink-0 items-center gap-3 border-b border-border bg-bg-1 px-4"
         style={{ ...(chrome?.dragRegion ? DRAG_STYLE : {}), ...(chrome?.leadingInset ? { paddingLeft: chrome.leadingInset } : {}) }}>
-        <OpenReelMark size={22} className="text-accent" />
-        <span className="text-[14px] font-semibold tracking-tight">OpenReel</span>
+        <BrandMark size={24} />
+        <span className="text-[14px] font-semibold tracking-tight">{BRAND.name}</span>
         <label className="relative mx-auto w-full max-w-md" style={chrome?.dragRegion ? NO_DRAG_STYLE : undefined}>
           <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-muted" aria-hidden />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search projects and styles" aria-label="Search projects and styles"

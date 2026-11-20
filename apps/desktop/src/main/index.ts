@@ -145,6 +145,11 @@ function createWindow(): void {
 
 app.whenReady().then(() => {
   if (!hasSingleInstanceLock) return;
+  // DLT Cafe: About panel for the Cafe Content build, with credit to OpenReel.
+  app.setAboutPanelOptions({
+    applicationName: "Cafe Content",
+    credits: "Video editing with Claude, by DLT Cafe. Based on OpenReel (MIT licence).",
+  });
   handleAppScheme(rendererRoot());
   handle(CHANNELS.probeHardware, z.undefined(), () => collectHardwareInfo());
   // DLT Cafe: browser pairing code + `openreel-mcp` command (Settings > MCP)

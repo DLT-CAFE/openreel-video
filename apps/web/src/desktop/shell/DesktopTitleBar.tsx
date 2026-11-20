@@ -1,7 +1,8 @@
 import type { JSX } from "react";
 import type React from "react";
 import { WindowControls } from "./WindowControls";
-import { OpenReelMark } from "../brand/OpenReelMark";
+import { BrandMark } from "../../components/dltcafe/brand/BrandMark"; // DLT Cafe
+import { BRAND } from "../../dltcafe-brand";
 
 export function DesktopTitleBar({ platform, children }: { platform: string; children?: React.ReactNode }): JSX.Element {
   const isMac = platform === "darwin";
@@ -11,8 +12,8 @@ export function DesktopTitleBar({ platform, children }: { platform: string; chil
       style={{ WebkitAppRegion: "drag" } as React.CSSProperties}
     >
       <div className="flex items-center gap-2" style={{ paddingLeft: isMac ? 76 : 12 }}>
-        <OpenReelMark size={16} className="text-accent" />
-        <span className="text-xs font-semibold tracking-wide text-fg-2">OpenReel</span>
+        <BrandMark size={16} />
+        <span className="text-xs font-semibold tracking-wide text-fg-2">{BRAND.name}</span>
       </div>
       <div className="flex items-center" style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}>
         {children}

@@ -39,7 +39,7 @@ export const PairFromLink: React.FC = () => {
       <section role="dialog" aria-modal="true" aria-label="Pair this tab" className="w-full max-w-sm rounded-xl border border-border bg-bg p-5 text-fg shadow-2xl">
         <h2 className="flex items-center gap-2 text-[15px] font-semibold"><Link2 size={16} className="text-accent" aria-hidden /> Pair this tab with Claude?</h2>
         <p className="mt-2 text-[13px] text-fg-2">
-          Claude (through OpenReel's connector on this computer) will be able to edit projects in this browser tab. You can unpair any time in Settings &gt; MCP.
+          Claude (through Cafe Content's connector on this computer) will be able to edit projects in this browser tab. You can unpair any time in Settings &gt; MCP.
         </p>
         <div className="mt-4 flex justify-end gap-2">
           <button type="button" onClick={() => setCode(null)} className="h-8 rounded-md border border-border px-3 text-[12px] hover:bg-bg-2">Not now</button>

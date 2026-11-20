@@ -9,7 +9,7 @@ import { toast } from "../../../stores/notification-store";
 import { checkWebMcpHub, pairWebMcp, unpairWebMcp, useWebMcpBridge, type WebBridgeStatus } from "../../../services/dltcafe/mcp-web-bridge";
 
 /** The connector inside the installed desktop app (also works when the app is closed). */
-export const DEFAULT_BRIDGE_PATH = "/Applications/OpenReel.app/Contents/Resources/app.asar.unpacked/dist/mcp-shim/index.js";
+export const DEFAULT_BRIDGE_PATH = "/Applications/Cafe Content.app/Contents/Resources/app.asar.unpacked/dist/mcp-shim/index.js";
 export const pairCommand = (cliPath: string | null) => `node "${cliPath ?? DEFAULT_BRIDGE_PATH}" pair`;
 
 const STATUS_TEXT: Record<WebBridgeStatus, string> = {
@@ -120,8 +120,8 @@ export const McpWebSection: React.FC = () => {
             <Text type="supporting" color="primary" className="block text-xs font-medium">How to pair (once per browser)</Text>
             <ol className="mt-1.5 min-w-0 list-decimal space-y-1.5 pl-4 text-xs text-text-secondary">
               <li>
-                Get your code: in the <strong>OpenReel desktop app</strong>, open Settings &gt; MCP &gt; “Pair a browser tab”
-                (Copy code, or Copy pairing link and open it here). Or ask Claude <em>“pair my OpenReel browser tab”</em>.
+                Get your code: in the <strong>Cafe Content desktop app</strong>, open Settings &gt; MCP &gt; “Pair a browser tab”
+                (Copy code, or Copy pairing link and open it here). Or ask Claude <em>“pair my Cafe Content browser tab”</em>.
               </li>
               <li>
                 No desktop app? Run this in Terminal (it starts the connector and prints the code and a pairing link).

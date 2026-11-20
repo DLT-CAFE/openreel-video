@@ -15,12 +15,12 @@ export function buildMenuTemplate(platform: string): MenuNode[] {
   const template: MenuNode[] = [];
   if (isMac) {
     template.push({
-      label: "OpenReel",
+      label: "Cafe Content", // DLT Cafe branding
       submenu: [
-        { label: "About OpenReel", role: "about" },
+        { label: "About Cafe Content", role: "about" },
         { label: "Settings…", accelerator: "Cmd+,", actionId: "settings" },
         { label: "Install Command Line Tool…", actionId: "dltcafe.installCli" }, // DLT Cafe
-        { label: "Quit", role: "quit", accelerator: "Cmd+Q" },
+        { label: "Quit Cafe Content", role: "quit", accelerator: "Cmd+Q" },
       ],
     });
   }

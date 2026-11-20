@@ -184,7 +184,7 @@ export const StyleDetailDialog: React.FC<{ style: CreatorStyle; onClose: () => v
             <div className="mt-auto rounded-xl border border-border bg-bg-1 p-4" data-testid="use-style">
               <h3 className="text-[13px] font-semibold">Use this style</h3>
               <p className="mt-0.5 text-[12px] text-fg-2">
-                Pick your footage. OpenReel makes a {canvas.width}×{canvas.height} project with it, then Claude edits it in this style and opens it for review.
+                Pick your footage. Cafe Content makes a {canvas.width}×{canvas.height} project with it, then Claude edits it in this style and opens it for review.
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button type="button" onClick={() => fileInput.current?.click()} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-[12px] hover:bg-bg-2">

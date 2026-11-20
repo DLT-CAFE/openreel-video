@@ -38,7 +38,7 @@ export const McpDesktopPairing: React.FC = () => {
       <div>
         <Text type="body" color="primary" className="block text-sm font-medium">Pair a browser tab</Text>
         <Text type="supporting" color="secondary" className="mt-0.5 block break-words text-xs">
-          Use OpenReel in Chrome too: open {info?.webUrl ?? "OpenReel in the browser"}, go to Settings &gt; MCP and paste this code (or open the pairing link). You only do this once per browser.
+          Use Cafe Content in Chrome too: open {info?.webUrl ?? "Cafe Content in the browser"}, go to Settings &gt; MCP and paste this code (or open the pairing link). You only do this once per browser.
         </Text>
       </div>
       <div className="flex items-center gap-2">
