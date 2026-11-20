@@ -381,7 +381,12 @@ const STYLE_JOB_STATUSES = ["waiting", "in-progress", "in-review", "done", "canc
 
 function styleSummary(s: Record<string, unknown>) {
   const tags = Array.isArray(s.tags) ? (s.tags as string[]) : [];
-  return { id: s.id, name: s.name, kind: s.kind, blurb: s.blurb, bestFor: s.cues, tags };
+  return {
+    id: s.id, name: s.name, kind: s.kind, blurb: s.blurb, bestFor: s.cues, tags,
+    ...(s.collection ? { collection: s.collection } : {}),
+    ...(s.archetype ? { archetype: s.archetype } : {}),
+    ...(s.measured ? { measured: s.measured } : {}),
+  };
 }
 
 DLTCAFE_TOOLS.push(
@@ -390,8 +395,8 @@ DLTCAFE_TOOLS.push(
     domain: "read",
     title: "List creator styles",
     description:
-      "The creator pack's editing styles available on this computer (read live, so new ones appear without a rebuild): id, name, kind (reel | long | clips | caption), blurb, bestFor (what footage suits it) and tags. Optional filters: kind, tag, query (words matched against name, blurb, bestFor, tags). Use get_creator_style for one style's skill and preview paths.",
-    inputSchema: obj({ kind: str, tag: str, query: str }),
+      "The creator pack's editing styles available on this computer (read live, so new ones appear without a rebuild): id, name, kind (reel | long | clips | caption), blurb, bestFor (what footage suits it) and tags. Merged collections are included and marked: collection \"shorts-studio\" (Shorts Studio templates, with archetype and measured pace). Optional filters: kind, tag, query (words matched against name, blurb, bestFor, tags, archetype), collection (\"shorts-studio\", or \"main\" for the pack's own styles). Use get_creator_style for one style's skill and preview paths.",
+    inputSchema: obj({ kind: str, tag: str, query: str, collection: str }),
     readOnly: true,
     destructive: false,
     expensive: false,
@@ -401,11 +406,15 @@ DLTCAFE_TOOLS.push(
       if (!index.ok) return fail(index.error ?? "No creator styles found", "NOT_FOUND");
       const q = typeof args.query === "string" ? args.query.toLowerCase().split(/\s+/).filter(Boolean) : [];
       const list = index.styles
+        .filter((s) => {
+          if (typeof args.collection !== "string" || !args.collection) return true;
+          return args.collection === "main" ? !s.collection : s.collection === args.collection;
+        })
         .filter((s) => (typeof args.kind === "string" && args.kind ? s.kind === args.kind : true))
         .filter((s) => (typeof args.tag === "string" && args.tag ? Array.isArray(s.tags) && (s.tags as string[]).includes(args.tag) : true))
         .filter((s) => {
           if (!q.length) return true;
-          const hay = JSON.stringify([s.id, s.name, s.blurb, s.cues, s.tags, s.aliases, s.lends]).toLowerCase();
+          const hay = JSON.stringify([s.id, s.name, s.blurb, s.cues, s.tags, s.aliases, s.lends, s.archetype]).toLowerCase();
           return q.every((w) => hay.includes(w));
         })
         .map(styleSummary);
@@ -417,7 +426,7 @@ DLTCAFE_TOOLS.push(
     domain: "read",
     title: "Get creator style",
     description:
-      "One creator style in full: catalog fields (layouts, caption, hook, lends, tags...), skillPath (its SKILL.md: read and follow it to make the edit), and paths to its poster, looping preview video and live HTML sample when it has one.",
+      "One creator style in full: catalog fields (layouts, caption, hook, lends, tags...; for Shorts Studio also collection, archetype, measured and source), skillPath (its SKILL.md: read and follow it to make the edit; Shorts Studio skills live in shorts-studio/styles/<id>/), and paths to its poster, looping preview video and live HTML sample when it has one.",
     inputSchema: obj({ id: str }, ["id"]),
     readOnly: true,
     destructive: false,

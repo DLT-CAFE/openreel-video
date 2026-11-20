@@ -1,7 +1,7 @@
 // DLT Cafe: one creator style: poster, the loop plays on hover, name, kind, blurb, best for, tags.
 import React, { useRef, useState } from "react";
 import { Sparkles, PlayCircle } from "lucide-react";
-import { KIND_LABEL, styleMediaUrl, type CreatorStyle } from "../../../services/dltcafe/creator-styles";
+import { KIND_LABEL, archetypeLabel, measuredLine, styleMediaUrl, type CreatorStyle } from "../../../services/dltcafe/creator-styles";
 
 export const StyleCard: React.FC<{ style: CreatorStyle; onOpen: (s: CreatorStyle) => void; compact?: boolean }> = ({ style, onOpen, compact }) => {
   const video = useRef<HTMLVideoElement>(null);
@@ -61,6 +61,12 @@ export const StyleCard: React.FC<{ style: CreatorStyle; onOpen: (s: CreatorStyle
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1 p-3">
         <span className="truncate text-[13px] font-semibold text-fg">{style.name}</span>
+        {style.archetype && (
+          <span className="truncate text-[11px] font-medium text-accent" title="Script skeleton">{archetypeLabel(style.archetype)}</span>
+        )}
+        {!compact && measuredLine(style.measured, true) && (
+          <span className="truncate font-mono text-[10px] text-fg-muted" title={`Measured from the original reel: ${measuredLine(style.measured)}`}>{measuredLine(style.measured, true)}</span>
+        )}
         {!compact && style.blurb && <span className="line-clamp-2 text-[12px] leading-snug text-fg-2">{style.blurb}</span>}
         {!compact && style.cues && (
           <span className="line-clamp-1 text-[11px] text-fg-muted">

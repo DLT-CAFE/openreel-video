@@ -3,6 +3,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { RefreshCw, Search, Sparkles } from "lucide-react";
 import { filterStyles, KIND_LABEL, useCreatorStyles, type CreatorStyle } from "../../../services/dltcafe/creator-styles";
+
+/** Which set of styles: "" = the pack's own styles, otherwise a merged collection id (e.g. "shorts-studio"). */
+export type StyleSection = string;
 import { StyleCard } from "./StyleCard";
 import { StyleDetailDialog } from "./StyleDetailDialog";
 
@@ -14,19 +17,28 @@ export const StyleGallery: React.FC<{
   columns?: string;
   initialQuery?: string;
   hideToolbar?: boolean;
-}> = ({ onJobStarted, limit, compact, columns, initialQuery = "", hideToolbar }) => {
+  /** Start in this section ("" = creator styles, "shorts-studio" = Shorts Studio). */
+  collection?: StyleSection;
+  /** Search across every section (home screen search). */
+  allSections?: boolean;
+}> = ({ onJobStarted, limit, compact, columns, initialQuery = "", hideToolbar, collection = "", allSections }) => {
   const { status, index, error, load } = useCreatorStyles();
   const [query, setQuery] = useState(initialQuery);
   const [kind, setKind] = useState("");
   const [tag, setTag] = useState("");
   const [open, setOpen] = useState<CreatorStyle | null>(null);
+  const [section, setSection] = useState<StyleSection>(collection);
+  useEffect(() => setSection(collection), [collection]);
 
   useEffect(() => {
     void load();
   }, [load]);
   useEffect(() => setQuery(initialQuery), [initialQuery]);
 
-  const styles = index?.styles ?? [];
+  const all = index?.styles ?? [];
+  const sections = [{ id: "", label: "Creator styles", count: all.filter((s) => !s.collection).length }, ...(index?.collections ?? []).map((c) => ({ id: c.id, label: c.label, count: all.filter((s) => s.collection === c.id).length }))];
+  // Kinds, tags and search work within the chosen section.
+  const styles = allSections ? all : all.filter((s) => (s.collection ?? "") === section);
   const kinds = useMemo(() => [...new Set(styles.map((s) => s.kind))], [styles]);
   const tags = useMemo(() => {
     const count = new Map<string, number>();
@@ -51,6 +63,20 @@ export const StyleGallery: React.FC<{
 
   return (
     <div className="flex min-w-0 flex-col gap-3" data-testid="style-gallery">
+      {!hideToolbar && !allSections && sections.length > 1 && (
+        <div role="tablist" aria-label="Style collections" className="flex gap-1 border-b border-border">
+          {sections.map((c) => (
+            <button key={c.id || "main"} type="button" role="tab" aria-selected={section === c.id} data-section={c.id || "main"}
+              onClick={() => { setSection(c.id); setKind(""); setTag(""); }}
+              className={`-mb-px border-b-2 px-3 py-2 text-[13px] ${section === c.id ? "border-accent font-semibold text-fg" : "border-transparent text-fg-2 hover:text-fg"}`}>
+              {c.label} <span className="ml-1 text-[11px] text-fg-muted">{c.count}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {!hideToolbar && !allSections && (index?.collections ?? []).find((c) => c.id === section)?.blurb && (
+        <p className="text-[12px] text-fg-2">{index!.collections!.find((c) => c.id === section)!.blurb}</p>
+      )}
       {!hideToolbar && (
         <div className="flex flex-wrap items-center gap-2">
           <label className="relative min-w-[180px] flex-1">
@@ -106,7 +132,7 @@ export const StyleGallery: React.FC<{
       )}
       {!hideToolbar && index && (
         <p className="text-[11px] text-fg-muted">
-          {shown.length} of {styles.length} styles · from {index.root}
+          {shown.length} of {styles.length} {section && !allSections ? (sections.find((c) => c.id === section)?.label ?? "") + " templates" : "styles"} · from {index.root}
         </p>
       )}
       {open && <StyleDetailDialog style={open} onClose={() => setOpen(null)} onJobStarted={onJobStarted} />}

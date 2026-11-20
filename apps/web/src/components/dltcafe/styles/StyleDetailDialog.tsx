@@ -1,7 +1,7 @@
 // DLT Cafe: one creator style up close (loop, live HTML sample, what it lends) and "Use this style".
 import React, { useEffect, useRef, useState } from "react";
 import { Film, FolderOpen, Loader2, Play, Sparkles, X } from "lucide-react";
-import { KIND_LABEL, canvasForKind, styleLiveUrl, styleMediaUrl, type CreatorStyle } from "../../../services/dltcafe/creator-styles";
+import { KIND_LABEL, archetypeLabel, canvasForKind, styleLiveUrl, styleMediaUrl, type CreatorStyle } from "../../../services/dltcafe/creator-styles";
 import { startStyleJob } from "../../../services/dltcafe/style-jobs";
 import { useCollabStore } from "../../editor/collab/collab-store";
 import { toast } from "../../../stores/notification-store";
@@ -148,6 +148,18 @@ export const StyleDetailDialog: React.FC<{ style: CreatorStyle; onClose: () => v
               <div>
                 <h3 className="text-[11px] font-semibold uppercase tracking-wide text-fg-3">Best for</h3>
                 <p className="mt-1 text-[13px] text-fg-2">{style.cues}</p>
+              </div>
+            )}
+            {(style.archetype || style.measured) && (
+              <div data-testid="style-measured">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wide text-fg-3">Shorts Studio</h3>
+                <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[12px]">
+                  {style.archetype && (<><dt className="text-fg-muted">Script</dt><dd className="text-fg-2">{archetypeLabel(style.archetype)}</dd></>)}
+                  {style.measured?.duration_s ? (<><dt className="text-fg-muted">Length</dt><dd className="text-fg-2">{Math.round(style.measured.duration_s)} s</dd></>) : null}
+                  {style.measured?.wpm ? (<><dt className="text-fg-muted">Talking pace</dt><dd className="text-fg-2">{Math.round(style.measured.wpm)} words a minute</dd></>) : null}
+                  {style.measured?.picture_change_s ? (<><dt className="text-fg-muted">Cuts</dt><dd className="text-fg-2">a new picture every {style.measured.picture_change_s.toFixed(1)} s</dd></>) : null}
+                </dl>
+                <p className="mt-1 text-[11px] text-fg-muted">Measured from the original reel.</p>
               </div>
             )}
             {lends.length > 0 && (

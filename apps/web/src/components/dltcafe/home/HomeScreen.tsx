@@ -3,7 +3,7 @@
 // and the full project library (archive, recently deleted).
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  Archive, ArrowRight, Clock, FolderKanban, House, LayoutTemplate, Monitor, Moon, Palette, Plus, Search, Settings, Smartphone, Square, Sun, SunMoon, Trash2,
+  Archive, ArrowRight, Clapperboard, Clock, FolderKanban, House, LayoutTemplate, Monitor, Moon, Palette, Plus, Search, Settings, Smartphone, Square, Sun, SunMoon, Trash2,
 } from "lucide-react";
 import { OpenReelMark } from "../../../desktop/brand/OpenReelMark";
 import { useProjectStore } from "../../../stores/project-store";
@@ -16,7 +16,7 @@ import { StyleGallery } from "../styles/StyleGallery";
 import { toast } from "../../../stores/notification-store";
 import { DRAG_STYLE, NO_DRAG_STYLE, type EditorChrome } from "../../editor/shell/editor-chrome";
 
-export type HomeSection = "home" | "projects" | "styles" | "templates" | "archived" | "trash";
+export type HomeSection = "home" | "projects" | "styles" | "shorts" | "templates" | "archived" | "trash";
 
 const FORMATS = [
   { id: "vertical", label: "Vertical", hint: "Reels, TikTok, Shorts", width: 1080, height: 1920, icon: Smartphone },
@@ -41,7 +41,8 @@ export const HomeScreen: React.FC<{
   const [loading, setLoading] = useState(true);
   const [openingId, setOpeningId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
-  const styleCount = useCreatorStyles((s) => s.index?.styles.length ?? 0);
+  const styleCount = useCreatorStyles((s) => s.index?.styles.filter((x) => !x.collection).length ?? 0);
+  const shortsCount = useCreatorStyles((s) => s.index?.styles.filter((x) => x.collection === "shorts-studio").length ?? 0);
   const { mode, toggleTheme } = useThemeStore();
 
   const reload = useCallback(async () => {
@@ -87,6 +88,7 @@ export const HomeScreen: React.FC<{
     { id: "home", label: "Home", icon: House },
     { id: "projects", label: "Projects", icon: FolderKanban, count: counts.projects },
     { id: "styles", label: "Creator styles", icon: Palette, count: styleCount || undefined },
+    ...(shortsCount ? [{ id: "shorts" as const, label: "Shorts Studio", icon: Clapperboard, count: shortsCount }] : []),
     ...(templates ? [{ id: "templates" as const, label: "Templates", icon: LayoutTemplate }] : []),
     { id: "archived", label: "Archived", icon: Archive, count: counts.archived || undefined },
     { id: "trash", label: "Recently deleted", icon: Trash2, count: counts.trash || undefined },
@@ -145,7 +147,7 @@ export const HomeScreen: React.FC<{
                   <ProjectsView mode="all" projects={projects} reload={reload} onOpen={open} query={search} openingId={openingId} />
                 </Section>
                 <Section title="Creator styles">
-                  <StyleGallery initialQuery={search} hideToolbar compact onJobStarted={onEnterEditor} />
+                  <StyleGallery initialQuery={search} hideToolbar allSections compact onJobStarted={onEnterEditor} />
                 </Section>
               </>
             ) : section === "home" ? (
@@ -186,9 +188,9 @@ export const HomeScreen: React.FC<{
                   <StyleGallery limit={6} compact hideToolbar columns="grid-cols-[repeat(auto-fill,minmax(150px,1fr))]" onJobStarted={onEnterEditor} />
                 </Section>
               </>
-            ) : section === "styles" ? (
+            ) : section === "styles" || section === "shorts" ? (
               <Section title="Creator styles" subtitle="Pick a style, add your footage, and Claude makes the edit. It opens here for review.">
-                <StyleGallery onJobStarted={onEnterEditor} />
+                <StyleGallery onJobStarted={onEnterEditor} collection={section === "shorts" ? "shorts-studio" : ""} />
               </Section>
             ) : section === "templates" && templates ? (
               <Section title="Templates">{templates}</Section>

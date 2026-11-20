@@ -21,6 +21,12 @@ export interface CreatorStyle {
   readonly lends?: Readonly<Record<string, string>>;
   readonly matte?: boolean;
   readonly tags?: readonly string[];
+  /** Set for merged collections (e.g. "shorts-studio"); absent for the pack's main styles. */
+  readonly collection?: string;
+  /** Shorts Studio: the script skeleton it is built on, e.g. "paradox-confession". */
+  readonly archetype?: string;
+  /** Shorts Studio: measured from the original reel. */
+  readonly measured?: { readonly duration_s?: number; readonly wpm?: number; readonly picture_change_s?: number };
   readonly media: {
     poster?: string;
     loop?: string;
@@ -32,11 +38,35 @@ export interface CreatorStyle {
   readonly paths: Readonly<Record<string, string>>;
 }
 
+export interface StyleCollection {
+  readonly id: string;
+  readonly label: string;
+  readonly blurb?: string;
+  readonly count: number;
+}
+
 export interface CreatorStylesIndex {
   readonly root: string;
   readonly ok: boolean;
   readonly error?: string;
   readonly styles: readonly CreatorStyle[];
+  readonly collections?: readonly StyleCollection[];
+  readonly missing?: ReadonlyArray<{ id: string; what: string[] }>;
+}
+
+/** "28-1-033-…" style → "Paradox confession". */
+export const archetypeLabel = (a?: string): string | undefined =>
+  a ? a.replace(/[-_]+/g, " ").replace(/\bcta\b/gi, "CTA").replace(/^\w/, (c) => c.toUpperCase()) : undefined;
+
+/** "50 s · 169 wpm · cut every 4.1 s" for Shorts Studio's measured pace. */
+export function measuredLine(m?: CreatorStyle["measured"], short = false): string | undefined {
+  if (!m) return undefined;
+  const parts = [
+    m.duration_s ? `${Math.round(m.duration_s)} s` : null,
+    m.wpm ? `${Math.round(m.wpm)} wpm` : null,
+    m.picture_change_s ? (short ? `${m.picture_change_s.toFixed(1)} s/shot` : `new picture every ${m.picture_change_s.toFixed(1)} s`) : null,
+  ].filter(Boolean);
+  return parts.length ? parts.join(" · ") : undefined;
 }
 
 export const KIND_LABEL: Record<string, string> = { reel: "Reel", long: "Long form", clips: "Clips", caption: "Captions" };
@@ -130,14 +160,16 @@ export const useCreatorStyles = create<StylesState>((set, get) => ({
 /** Search + filter, used by the gallery and list_creator_styles. */
 export function filterStyles(
   styles: readonly CreatorStyle[],
-  { query = "", kind = "", tag = "" }: { query?: string; kind?: string; tag?: string },
+  { query = "", kind = "", tag = "", collection }: { query?: string; kind?: string; tag?: string; collection?: string },
 ): CreatorStyle[] {
   const q = query.trim().toLowerCase();
   return styles.filter((s) => {
+    // collection: undefined = all; "" = the pack's main styles only; otherwise that collection.
+    if (collection !== undefined && (s.collection ?? "") !== collection) return false;
     if (kind && s.kind !== kind) return false;
     if (tag && !(s.tags ?? []).includes(tag)) return false;
     if (!q) return true;
-    const hay = [s.id, s.name, s.blurb, s.cues, ...(s.tags ?? []), ...(s.aliases ?? []), ...Object.values(s.lends ?? {})]
+    const hay = [s.id, s.name, s.blurb, s.cues, s.archetype, ...(s.tags ?? []), ...(s.aliases ?? []), ...Object.values(s.lends ?? {})]
       .filter(Boolean)
       .join(" ")
       .toLowerCase();

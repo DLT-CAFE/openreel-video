@@ -15,6 +15,8 @@ import path from "node:path";
 export const DEFAULT_STYLES_ROOT = path.join(os.homedir(), "DLT-Cafe/03-shared/skills/custom/content-creator-editor/skills");
 
 const CATALOG_REL = "editing-styles/studio-catalog/catalog/catalog.json";
+/** Extra collections merged at load time (never written into the main catalog). Their skills live in <dir>/styles/<id>/. */
+const COLLECTIONS: ReadonlyArray<{ dir: string }> = [{ dir: "shorts-studio" }];
 const MEDIA_REL = "editing-styles/studio-catalog/app/public/styles";
 /** Live samples that aren't at the usual examples/placeholder-sample/index.html. */
 const LIVE_SAMPLE_OVERRIDES: Record<string, string> = { "yap-and-show": "templates/ui-tiles.html" };
@@ -93,6 +95,10 @@ export interface StylesIndex {
   readonly error?: string;
   readonly styles: Array<Record<string, unknown> & { id: string; media: StyleMedia; skillPath?: string; paths: Record<string, string> }>;
   readonly extras: Record<string, unknown>;
+  /** Merged collections: id, label, blurb, count (e.g. Shorts Studio). */
+  readonly collections: Array<{ id: string; label: string; blurb?: string; count: number }>;
+  /** Entries without a poster, loop or SKILL.md (to report). */
+  readonly missing: Array<{ id: string; what: string[] }>;
 }
 
 /** The catalog with what is on disk for each style (preview files, live sample, skill path). Read fresh every time. */
@@ -102,7 +108,7 @@ export function buildStylesIndex(root = readStylesRoot()): StylesIndex {
   try {
     catalog = JSON.parse(readFileSync(catalogFile, "utf8"));
   } catch (error) {
-    return { root, ok: false, error: existsSync(catalogFile) ? `Can't read ${catalogFile}: ${String(error)}` : `No style catalog at ${catalogFile}`, styles: [], extras: {} };
+    return { root, ok: false, error: existsSync(catalogFile) ? `Can't read ${catalogFile}: ${String(error)}` : `No style catalog at ${catalogFile}`, styles: [], extras: {}, collections: [], missing: [] };
   }
   const mediaDir = path.join(root, MEDIA_REL);
   let files: string[] = [];
@@ -112,7 +118,25 @@ export function buildStylesIndex(root = readStylesRoot()): StylesIndex {
     files = [];
   }
   const fileSet = new Set(files);
-  const raw = Array.isArray(catalog.styles) ? catalog.styles : [];
+  const base = Array.isArray(catalog.styles) ? catalog.styles.filter((s) => !s.collection) : [];
+  // Collections (Shorts Studio…): merged after the main styles, which keep their order.
+  const collections: StylesIndex["collections"] = [];
+  const skillDirOf = new Map<string, string>();
+  const extra: Array<Record<string, unknown>> = [];
+  for (const { dir } of COLLECTIONS) {
+    try {
+      const c = JSON.parse(readFileSync(path.join(root, dir, "catalog.json"), "utf8")) as { collection?: string; label?: string; blurb?: string; styles?: Array<Record<string, unknown>> };
+      const id = c.collection ?? dir;
+      const items: Array<Record<string, unknown>> = (Array.isArray(c.styles) ? c.styles : []).map((s) => ({ ...s, collection: (s.collection as string) ?? id }));
+      for (const s of items) skillDirOf.set(String(s.id), path.join(root, dir, "styles", String(s.id)));
+      extra.push(...items);
+      collections.push({ id, label: c.label ?? id, ...(c.blurb ? { blurb: c.blurb } : {}), count: items.length });
+    } catch {
+      // collection not installed
+    }
+  }
+  const seen = new Set(base.map((s) => String(s.id)));
+  const raw = [...base, ...extra.filter((s) => !seen.has(String(s.id)))];
   const ids = new Set(raw.map((s) => String(s.id)));
   const styles = raw
     .filter((s) => typeof s.id === "string" && /^[a-z0-9][a-z0-9-]*$/.test(s.id))
@@ -121,9 +145,10 @@ export function buildStylesIndex(root = readStylesRoot()): StylesIndex {
       const variants = files.filter(
         (f) => f.startsWith(`${id}-`) && /\.(jpg|jpeg|png|webp|mp4)$/i.test(f) && !ids.has(f.replace(/\.[^.]+$/, "")),
       );
+      const skillDir = skillDirOf.get(id) ?? path.join(root, id);
       const liveRel = LIVE_SAMPLE_OVERRIDES[id] ?? "examples/placeholder-sample/index.html";
-      const live = existsSync(path.join(root, id, liveRel)) ? `${id}/${liveRel}` : undefined;
-      const skill = path.join(root, id, "SKILL.md");
+      const live = !skillDirOf.has(id) && existsSync(path.join(root, id, liveRel)) ? `${id}/${liveRel}` : undefined;
+      const skill = path.join(skillDir, "SKILL.md");
       const media: StyleMedia = {
         ...(fileSet.has(`${id}.jpg`) ? { poster: `${id}.jpg` } : {}),
         ...(fileSet.has(`${id}.mp4`) ? { loop: `${id}.mp4` } : {}),
@@ -144,7 +169,10 @@ export function buildStylesIndex(root = readStylesRoot()): StylesIndex {
       };
     });
   const { styles: _s, ...extras } = catalog;
-  return { root, ok: true, styles, extras };
+  const missing = styles
+    .map((s) => ({ id: s.id, what: [!s.media.poster && "poster", !s.media.loop && "loop", !s.skillPath && "SKILL.md"].filter(Boolean) as string[] }))
+    .filter((m) => m.what.length > 0);
+  return { root, ok: true, styles, extras, collections, missing };
 }
 
 /**
