@@ -2,7 +2,7 @@
 
 # OpenReel Agent — Capability Reference
 
-The agent exposes **303 tools** spanning read/observe, project, track, clip, transform, effect, color, speed, audio, subtitle, keyframe, transition, marker, text and graphics domains — plus `execute_action` and `batch_actions` escape hatches for any capability without a dedicated tool.
+The agent exposes **348 tools** spanning read/observe, project, track, clip, transform, effect, color, speed, audio, subtitle, keyframe, transition, marker, text and graphics domains — plus `execute_action` and `batch_actions` escape hatches for any capability without a dedicated tool.
 
 ## Tools
 
@@ -33,6 +33,18 @@ The agent exposes **303 tools** spanning read/observe, project, track, clip, tra
 - **render_creation_scene_image** (read-only) — Render a persisted creation scene to a real image with the built-in deterministic CPU renderer: bakes the scene mesh, projects it through the scene camera, and returns coverage stats plus (by default) a PNG data URI. mode='raster' (default) z-buffers and Lambert-shades; mode='raytrace' casts primary rays with optional hard shadows for a final-quality preview. This is the CPU render/preview fallback (§7.12) — independent of the WebGPU/scene3d renderer — useful for headless previews and visual-regression checks.
 - **list_motion_animatable_properties** (read-only) — List the animatable properties of a motion layer (Transform always; Shape/Particle/Precomp by type; plus this layer's masks, effects, shape modifiers, and puppet pins), each with its current value at a time and every existing keyframe (id, time, value, easing, whether it has graph-editor bezier handles). Use this to discover keyframe ids before move/remove/re-ease, and to drive a graph-editor workflow.
 - **get_motion_composition** (read-only) — Full detail for one Motion Creator composition: every layer with its id, type, transform, keyframes, and type-specific fields, plus variables, markers, beat markers, camera, and lights. Use this to recover auto-generated layer ids before animating or editing.
+- **list_markers** (read-only) — Timeline markers of the open project: [{id, time, label, color}], sorted by time. Use an id with update_marker / remove_marker.
+- **list_subtitles** (read-only) — Subtitles of the open project: [{id, startTime, endTime, text}], sorted by time. Use an id with update_subtitle / remove_subtitle.
+- **list_creator_styles** (read-only) — The creator pack's editing styles available on this computer (read live, so new ones appear without a rebuild): id, name, kind (reel | long | clips | caption), blurb, bestFor (what footage suits it) and tags. Merged collections are included and marked: collection "shorts-studio" (Shorts Studio templates, with archetype and measured pace). Optional filters: kind, tag, query (words matched against name, blurb, bestFor, tags, archetype), collection ("shorts-studio", or "main" for the pack's own styles). Use get_creator_style for one style's skill and preview paths.
+- **get_creator_style** (read-only) — One creator style in full: catalog fields (layouts, caption, hook, lends, tags...; for Shorts Studio also collection, archetype, measured and source), skillPath (its SKILL.md: read and follow it to make the edit; Shorts Studio skills live in shorts-studio/styles/<id>/), and paths to its poster, looping preview video and live HTML sample when it has one.
+- **list_style_jobs** (read-only) — Creator style jobs started from OpenReel ("Use this style") or start_style_job, newest first: id, styleId, styleName, project, footage (paths, or file names when picked in the browser), notes, status (waiting | in-progress | in-review | done | cancelled). Pick up 'waiting' jobs: run the style's skill on the footage.
+- **list_brands** (read-only) — The six ventures' brands (dltcafe = DLT Cafe, goalgen, coagent-labs, fde, introduck, prenima) from their reference/brand folders: name, whether the brand doc is filled in, colours (from sheet/brand-sheet.json or the doc's Colours section; never invent colours), handle, file counts, inspiration boards and carousel count.
+- **get_brand** (read-only) — One brand in full: brand-doc.md text, colours, handle, files (logos, fonts, characters, photos: paths relative to its brand folder `dir`), inspiration boards and their images, the live house theme made from its colours (with contrast warnings), its carousels, and style requests waiting for you ("Build style from this" on a board: build it with the carousel-studio skill into <workspace>/styles/, add it to styles/index.json, then update_brand_style_request).
+- **list_carousel_styles** (read-only) — Carousel styles: the 7 static carousel-studio styles (midnight, archival, celestial, chalk, sunfaded, skyblue, surf: look, best for, whether they need photos), the live house themes (id live:<theme>, moving HyperFrames slides), and with a brand: its live theme (live:<brand>) and its own styles. A brand with colours recolours the static styles (never redesigns them).
+- **list_carousels** (read-only) — Carousels in the ventures' active/carousels folders (or one brand's): name, engine (live | static), run folder and key. Also list_carousel_requests for work waiting for you.
+- **list_carousel_requests** (read-only) — Work waiting for you from Cafe Content: carousels made from a brief whose slides need writing (brief.status waiting: write each slide's text with update_carousel_slide following the carousel-studio skill, render, then update_carousel brief.status done), and brand style requests from inspiration boards.
+- **get_carousel** (read-only) — A carousel in full: the document (slides in order, brand, style, caption, brief), every slide's editable fields (key, label, type, value, scope; live slides: data-edit marks, loop length, theme colours; static: plan.json fields and brand colour roles), the brand palette colour fields accept, warnings, undo history and open review notes per slide.
+- **get_carousel_slide_code** (read-only) — The slide's code: a live slide's HyperFrames HTML (src/<id>.html; parts carry data-edit attributes, see the carousel-studio skill), or a static style's template for this run (shared by every slide).
 
 ## motion
 - **rig_humanoid_model** (expensive) — Run the desktop Blender rigging backend to create or repair a humanoid armature for a GLB/glTF model and export a rigged GLB. Use inspect_3d_model first to confirm meshes/armature/animations. Provide modelUrl directly, or resolve an existing model with compositionId+layerId(+objectId), sceneId+creationObjectId, or assetId. outputPath is optional; when omitted the desktop backend writes a temporary GLB and returns outputUrl/outputPath. overwriteExisting=true replaces an existing armature; false preserves one when present.
@@ -234,6 +246,29 @@ The agent exposes **303 tools** spanning read/observe, project, track, clip, tra
 - **update_project_settings** — Update resolution/fps/etc.
 - **rename_project** — Rename the project.
 - **set_canvas_background** — Set background fill mode/color.
+- **import_portable_edit** (destructive, expensive) — Load an openreel-edit v2 JSON (e.g. written by pr-handoff `prh.py openreel`) from an approved local folder and REPLACE the current project's timeline with it as one undo step (desktop app only). Media are relinked by file name + size from mediaDir (a same-name file of a different size, e.g. an upscaled replacement, still links when its duration matches within 0.5 s, and is listed in linkedByName) (absolute, ~/, or relative to the JSON's folder; default: the JSON's folder), importing each file once with the same folder rules as import_media_from_path. Audio-track refs to video files get their audio separated. Returns linked/missing counts. Create or open the target project first, then save_project.
+- **get_review_status** (read-only) — Review state of the open project: approval (draft | changes_requested | approved), note counts (open/done), whether the person pressed 'Send notes to Claude' and is waiting (waitingForClaude), and how many open notes have no reply from Claude yet. Call this to check for new review notes.
+- **list_review_notes** — Timestamped review notes on the open project, sorted by time, with replies and the clip each note points at (anchor: clipId, trackName, mediaName, clip start/end, sourceTime; missing:true if that clip was deleted), plus eventId/event when set_review_context recorded the edit events. status: open (default) | done | all. Marks the notes as seen by Claude.
+- **add_review_note** — Add a timestamped review note as Claude (e.g. a question for the person, or something to check). t in seconds on the timeline; optional t1 for a range; clipId defaults to the visible clip at t.
+- **reply_review_note** — Answer a review note in its thread (one line on what you changed, or a question). Marks the note done by default; pass status:'open' to keep it open (e.g. when asking a question).
+- **resolve_review_note** — Mark a review note done (default) or reopen it with status:'open'.
+- **set_review_context** — Record what the open project's review is about, as Edit Review did: reviewId (the creator pack's --id), title, batch (Approve then offers 'apply my notes to the rest'), styleId, and events = what you added to the cut [{id, type, t0, t1, text}] (caption, headline, graphic, broll, zoom, sfx, music, cut...; keep ids stable across re-renders). Notes are then tied to the event under them (list_review_notes eventId). newPreview:true = a new preview was registered: bumps rev and puts approval back to draft (notes are kept). finalPath marks the full-quality render. Pass null to clear a field.
+- **start_style_job** (expensive) — Set up an edit in a creator style: creates a new project with the style's canvas (9:16 for reels/clips/captions, 16:9 for long form), imports the footage (absolute paths inside an approved folder; desktop app), tags the project with the style and records a job the Collaborate panel shows. Then run the style's skill (get_creator_style skillPath) on the footage, register the preview with register_review.py --id <job id> --style <style id> (or import_portable_edit), and call update_style_job.
+- **update_style_job** — Move a style job along: status (in-progress | in-review | done | cancelled), reviewId (the register_review.py --id) and a short message the Collaborate panel shows.
+- **wait_for_review_send** (read-only) — Block until the person presses "Send notes to Claude" or "Approve" in the Review panel, or until timeoutSec passes (default 100, max 110). Returns {event: "send" | "approve" | "timeout", at, cursor}. Call again with since=cursor to keep listening; without since, a Send/Approve Claude hasn't read yet (list_review_notes) returns at once. After "send", call list_review_notes, make the edits, and reply to each note.
+- **update_brand_style_request** — Move a "Build style from this" request along: status (in-progress | done | cancelled), styleId of the style you built, and a short note the brand page shows.
+- **create_carousel** (expensive) — Make a new carousel with carousel-studio and open it in Cafe Content: brand (venture id, optional), style (from list_carousel_styles: a static style id, or live:<theme> / live:<brand> for moving slides), topic (the brief), title, slides (2-20, default 6), aspect (4:5 default, 1:1, 9:16), media (absolute paths of images/videos to build it around), render (render now; otherwise render after writing). The run lands in the brand's active/carousels folder. Then write the slides (get_carousel shows each slide's fields) and render.
+- **open_carousel** — Open a carousel in Cafe Content's carousel studio (run folder path or key), so the person sees it.
+- **update_carousel_slide** — Change a slide's fields (keys from get_carousel): headline, accent word, body, numbers/chart data (JSON), handle, CTA, loop length (duration: 4, 6 or 8), timing parameters, colours (key color:<role>, value one of the brand palette's hex values only), media paths. Give `changes` [{key, value}] or one key + value. everywhere: apply to every slide that has the field (Replace everywhere). Each change is one undoable step; changed slides are marked for re-render (render_carousel_slide).
+- **arrange_carousel_slides** — Reorder (order: every slide id in the new order), duplicate (slide) or undo / redo the last change (as the person's Undo button). Deleting is delete_carousel_slide.
+- **delete_carousel_slide** (destructive) — Remove a slide from the carousel (its source stays on disk; undo with arrange_carousel_slides action undo).
+- **set_carousel_slide_code** — Replace the slide's code (see get_carousel_slide_code). One undoable step; live slides are rebuilt for the preview, then need a render.
+- **update_carousel** — Carousel-level fields: name, caption, hashtags (list, no #), aspect, brand, brief ({topic, status: waiting | in-progress | done, note}: set status done once you have written the slides).
+- **render_carousel_slide** (expensive) — Render slides (slides: ids; default: the ones changed since their last render, or all if none changed): live slides to MP4 loops (HyperFrames), static slides to PNG. Only the named slides re-render. Waits until done.
+- **list_carousel_notes** — The person's review notes on a carousel, per slide (clipId = slide id), with replies and the approval state. Marks them as read by Claude. Answer with reply_carousel_note after changing the slides.
+- **reply_carousel_note** — Answer a note (say what you changed, or ask); resolve: also mark it done.
+- **resolve_carousel_note** — Mark a carousel note done (or open again with reopen: true).
+- **export_carousel** — Write the post: numbered files in slide order (01.mp4, 02.png…) and caption.txt (caption + hashtags) into the brand's active/carousels/<carousel>/export/ (or <run>/export/ without a brand). Refuses while slides have no render unless force.
 
 ## track
 - **add_track** — Add a track (video|audio|image|text|graphics).
@@ -251,13 +286,15 @@ The agent exposes **303 tools** spanning read/observe, project, track, clip, tra
 - **import_media_from_url** — Download an image, video, or audio file from a public http(s) URL (e.g. a free stock library) and add it to the media library. Returns the mediaId to use with add_clip. Requires an open project.
 - **delete_media** (destructive) — Delete a media library item.
 - **rename_media** — Rename a media item.
+- **import_media_from_path** — Import a local video, audio, or image file into the media library (desktop app only). The path must be absolute (or start with ~/) and sit inside an approved folder (default ~/DLT-Cafe; set OPENREEL_MEDIA_ROOTS to change). Allowed: mp4, mov, m4v, webm, mkv, wav, mp3, m4a, aac, flac, ogg, png, jpg, jpeg, webp, gif; max 4 GB. Returns the mediaId to use with add_clip. Requires an open project.
+- **set_carousel_slide_media** — Put an image or video (absolute path inside an approved folder) into a slide's slot: static styles: bg_file (background, default), subject_file (cut-out subject), flora (front layer), logo; live slides: an image/video data-edit slot (slot = its key; default the first that fits). Videos on live slides are cut to the slide's loop length (whole bars). Undoable; the slide is marked for re-render.
 
 ## clip
 - **add_clip** — Add a media clip to a track at a time.
 - **remove_clip** (destructive) — Remove a clip.
 - **move_clip** — Move a clip to a new start time / track.
-- **trim_clip** — Set a clip's in/out points (seconds).
-- **split_clip** — Split a clip at a time.
+- **trim_clip** — Trim an existing main-timeline clip by setting either or both source-media inPoint/outPoint values in seconds. Read the current values with get_clip first.
+- **split_clip** — Split an existing main-timeline clip at an absolute timeline time in seconds. The time must fall strictly inside the clip's startTime..startTime+duration range.
 - **ripple_delete_clip** (destructive) — Delete a clip and close the gap.
 - **slip_clip** — Slip a clip's source by delta.
 - **slide_clip** — Slide a clip by delta.
@@ -266,7 +303,7 @@ The agent exposes **303 tools** spanning read/observe, project, track, clip, tra
 - **close_gap** — Close the gap before a clip.
 
 ## speed
-- **set_clip_speed** — Set clip playback speed (recomputes duration).
+- **set_clip_speed** — Set an existing main-timeline clip's playback-speed multiplier (for example 0.5 = half speed, 2 = double speed); recomputes its duration. Use get_capabilities speed.range for limits.
 - **set_clip_reverse** — Toggle clip reverse.
 - **set_clip_pitch_correction** — Toggle pitch correction on speed changes.
 - **set_speed_ramp** — Set speed keyframes / freeze frames / pitch.
@@ -274,7 +311,7 @@ The agent exposes **303 tools** spanning read/observe, project, track, clip, tra
 - **set_clip_chroma_key** — Set green-screen / chroma-key settings.
 
 ## transform
-- **set_clip_transform** — Set position/scale/rotation/opacity/crop/fitMode.
+- **set_clip_transform** — Update an existing main-timeline clip's static transform. position is a pixel offset from canvas center; scale uses 1 = 100%; rotation is degrees; opacity is 0..1. Partial nested updates are safely merged, so {scale:{x:1.2,y:1.2}} performs a 120% zoom without resetting position.
 - **set_clip_blend_mode** — Set a clip's blend mode.
 - **set_clip_blend_opacity** — Set a clip's blend opacity (0..1).
 
@@ -292,7 +329,7 @@ The agent exposes **303 tools** spanning read/observe, project, track, clip, tra
 - **set_clip_volume** — Set a clip's volume (0..1+).
 - **set_clip_fade** — Set audio fade in/out seconds.
 - **add_audio_automation** — Add audio automation points.
-- **add_audio_effect** — Add an audio effect to a clip.
+- **add_audio_effect** — Add an audio effect to an existing main-timeline clip. Pass effectType (gain|pan|eq|compressor|reverb|delay|noiseReduction|fadeIn|fadeOut) and optional params; the effect id is generated automatically. A complete legacy effect object is also accepted.
 - **remove_audio_effect** — Remove an audio effect.
 - **update_audio_effect** — Update an audio effect's params.
 - **toggle_audio_effect** — Enable/disable an audio effect.
@@ -305,13 +342,13 @@ The agent exposes **303 tools** spanning read/observe, project, track, clip, tra
 - **set_subtitle_style** — Set the global subtitle style.
 
 ## keyframe
-- **add_keyframe** — Add a keyframe for a clip property.
+- **add_keyframe** — Animate an existing main-timeline clip by adding a property keyframe at clip-local time in seconds. Supported transform properties are opacity, position.x/y, scale.x/y, and rotation; supported effect properties are effect.brightness/contrast/saturation/blur. Add at least two keyframes for interpolation.
 - **remove_keyframe** — Remove a keyframe.
-- **set_clip_keyframes** — Replace all keyframes on a clip.
+- **set_clip_keyframes** — Replace all animation keyframes on an existing main-timeline clip. Times are clip-local seconds. Each item needs property, time, and value; id and easing default automatically.
 
 ## transition
-- **add_transition** — Add a transition between two clips.
-- **update_transition** — Update a transition.
+- **add_transition** — Add a rendered transition between two adjacent existing clips on the same main-timeline track. Use list_clips for ordered clip ids and get_capabilities transitionTypes for values such as whipPan, zoom, push, glitch, or flash.
+- **update_transition** — Update an existing main-timeline transition's type and/or duration.
 - **remove_transition** — Remove a transition.
 
 ## marker
@@ -347,6 +384,16 @@ The agent exposes **303 tools** spanning read/observe, project, track, clip, tra
 - **cancel_motion_render_item** — Cancel a queued or in-progress motion render queue item by itemId. A queued item is canceled immediately; a rendering item stops at the next frame boundary. Returns whether the item was found.
 - **export_video** (expensive) — Render the whole project to a local video file (format: mp4|webm|mov, default mp4) and return its local result metadata. Expensive — requires confirmation.
 - **export_audio** (expensive) — Render the project audio to a local file (format: mp3|wav|aac|flac|ogg, default wav) and return its local result metadata. Expensive — requires confirmation.
+
+## multicam
+- **get_project_manifest** (read-only) — Return the exact openreel-multicam/v1 manifest for a camera group, including participants, camera subjects, sync reference, and hard constraints.
+- **get_activity_map** (read-only) — Read the reusable .orma speech activity map for an optional millisecond range. Large maps are deterministically sampled to at most 2,000 points.
+- **get_transcript** (read-only) — Read optional per-participant local Whisper transcript segments from the separate .orma artifact.
+- **set_edit_policy** (destructive) — Re-plan the automatic multicam edit from cached analysis. All values are schema-validated and manifest shot constraints remain hard bounds.
+- **annotate_segment** — Attach a concise planning note to a bounded multicam time range without modifying cached analysis.
+- **get_edit_summary** (read-only) — Summarize shots, layouts, pending cut review, annotations, and top deterministic social candidates.
+- **override_cut** (destructive) — Accept, reject, nudge by at most 2 seconds, or assign a valid manifest camera to one generated cut.
+- **preview_frame** (read-only, expensive) — Render a frame at a bounded millisecond time for visual inspection of the current multicam edit.
 
 ## Capability manifest (enums + parameter ranges)
 
