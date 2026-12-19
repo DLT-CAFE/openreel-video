@@ -504,6 +504,15 @@ importers:
         specifier: ^1.6.0
         version: 1.6.1(@types/node@20.19.41)(@vitest/ui@1.6.1)(jsdom@24.1.3)
 
+  packages/carousel:
+    devDependencies:
+      typescript:
+        specifier: ^5.4.5
+        version: 5.9.3
+      vitest:
+        specifier: ^1.6.0
+        version: 1.6.1(@types/node@20.19.41)(@vitest/ui@1.6.1)(jsdom@24.1.3)
+
   packages/core:
     dependencies:
       '@ffmpeg/core':

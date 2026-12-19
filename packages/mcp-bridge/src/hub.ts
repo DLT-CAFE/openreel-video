@@ -30,6 +30,7 @@ import {
 import { newPairToken, writeHubState, type HubState } from "./state";
 import { toolsCacheFile } from "./paths";
 import { buildStylesIndex, contentType, readStylesRoot, resolveStyleFile, writeStylesRoot } from "./styles";
+import { handleCarouselApi, WRITE_METHODS } from "./carousel/api"; // DLT Cafe: carousels, brands
 
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
 const HELLO_TIMEOUT_MS = 5_000;
@@ -194,6 +195,25 @@ export function startHub(options: HubOptions): Promise<RunningHub> {
   };
   const serverInfo = { name: "openreel", version: `${BRIDGE_VERSION}-web` };
 
+
+  const sendFile = (req: IncomingMessage, res: ServerResponse, file: string, headers: Record<string, string>): void => {
+    const size = statSync(file).size;
+    const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? ""));
+    if (range && (range[1] || range[2])) {
+      const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+      const end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+      if (start >= size || start > end) {
+        res.writeHead(416, { ...headers, "Content-Range": `bytes */${size}` }).end();
+        return;
+      }
+      res.writeHead(206, { ...headers, "Content-Type": contentType(file), "Accept-Ranges": "bytes", "Content-Range": `bytes ${start}-${end}/${size}`, "Content-Length": String(end - start + 1) });
+      createReadStream(file, { start, end }).pipe(res);
+      return;
+    }
+    res.writeHead(200, { ...headers, "Content-Type": contentType(file), "Accept-Ranges": "bytes", "Content-Length": String(size) });
+    createReadStream(file).pipe(res);
+  };
+
   const serveStyles = async (req: IncomingMessage, res: ServerResponse, key: string, rel: string, origin: string | undefined): Promise<void> => {
     const headers: Record<string, string> = {
       "Cross-Origin-Resource-Policy": "cross-origin",
@@ -232,21 +252,34 @@ export function startHub(options: HubOptions): Promise<RunningHub> {
       sendJson(res, 404, { error: "Not found" }, headers);
       return;
     }
-    const size = statSync(file).size;
-    const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? ""));
-    if (range && (range[1] || range[2])) {
-      const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
-      const end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
-      if (start >= size || start > end) {
-        res.writeHead(416, { ...headers, "Content-Range": `bytes */${size}` }).end();
-        return;
-      }
-      res.writeHead(206, { ...headers, "Content-Type": contentType(file), "Accept-Ranges": "bytes", "Content-Range": `bytes ${start}-${end}/${size}`, "Content-Length": String(end - start + 1) });
-      createReadStream(file, { start, end }).pipe(res);
+    sendFile(req, res, file, headers);
+  };
+
+  // DLT Cafe: carousels and brands for a paired browser tab: /carousel/k/<pairing code>/<api path>.
+  // Reads need the pairing code; writes also need an allowed Origin (a paired OpenReel page).
+  const serveCarousel = async (req: IncomingMessage, res: ServerResponse, key: string, rel: string, url: URL, origin: string | undefined): Promise<void> => {
+    const headers: Record<string, string> = {
+      "Cross-Origin-Resource-Policy": "cross-origin",
+      "Cache-Control": "no-store",
+      ...(origin && origins.has(origin) ? { "Access-Control-Allow-Origin": origin, Vary: "Origin" } : {}),
+    };
+    const method = req.method ?? "GET";
+    if (method === "OPTIONS") {
+      res.writeHead(204, { ...headers, "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE", "Access-Control-Allow-Headers": "Content-Type" }).end();
       return;
     }
-    res.writeHead(200, { ...headers, "Content-Type": contentType(file), "Accept-Ranges": "bytes", "Content-Length": String(size) });
-    createReadStream(file).pipe(res);
+    if (!tokenMatches(key, state.pairToken)) {
+      sendJson(res, 401, { error: "Pair this tab first (Settings > MCP)" }, headers);
+      return;
+    }
+    if (WRITE_METHODS.has(method) && (!origin || !origins.has(origin))) {
+      sendJson(res, 403, { error: "Forbidden origin" }, headers);
+      return;
+    }
+    const reply = await handleCarouselApi(method, rel, url.searchParams, () => readBody(req));
+    if ("json" in reply) sendJson(res, reply.status, reply.json, headers);
+    else if ("html" in reply) res.writeHead(reply.status, { ...headers, "Content-Type": "text/html; charset=utf-8" }).end(reply.html);
+    else sendFile(req, res, reply.file, headers);
   };
 
   const server = createServer((req, res) => {
@@ -269,6 +302,11 @@ export function startHub(options: HubOptions): Promise<RunningHub> {
       const sm = /^\/styles\/k\/([^/]+)\/(.*)$/.exec(url.pathname);
       if (sm) {
         await serveStyles(req, res, decodeURIComponent(sm[1]), sm[2], origin);
+        return;
+      }
+      const cm = /^\/carousel\/k\/([^/]+)\/(.*)$/.exec(url.pathname);
+      if (cm) {
+        await serveCarousel(req, res, decodeURIComponent(cm[1]), cm[2], url, origin);
         return;
       }
       // New pairing code (Settings > MCP in the desktop app): local callers with the shim token only.

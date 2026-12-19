@@ -1,0 +1,22 @@
+{
+  "name": "@openreel/carousel",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DLT Cafe: carousel projects (openreel-carousel v1): slides, editable parts, brand recolouring. Pure TypeScript, shared by the web app, the agent tools and the local file layer.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": { "import": "./src/index.ts", "types": "./src/index.ts" },
+    "./*": { "import": "./src/*.ts", "types": "./src/*.ts" }
+  },
+  "scripts": {
+    "test": "vitest",
+    "test:run": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.5",
+    "vitest": "^1.6.0"
+  }
+}
