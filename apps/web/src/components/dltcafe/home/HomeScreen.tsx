@@ -3,7 +3,7 @@
 // and the full project library (archive, recently deleted).
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  Archive, ArrowRight, Clapperboard, Clock, FolderKanban, House, LayoutTemplate, Monitor, Moon, Palette, Plus, Search, Settings, Smartphone, Square, Sun, SunMoon, Trash2,
+  Archive, ArrowRight, BadgeCheck, Clapperboard, Images, Clock, FolderKanban, House, LayoutTemplate, Monitor, Moon, Palette, Plus, Search, Settings, Smartphone, Square, Sun, SunMoon, Trash2,
 } from "lucide-react";
 import { BrandMark } from "../brand/BrandMark";
 import { BRAND } from "../../../dltcafe-brand";
@@ -14,10 +14,12 @@ import { loadLibrary, type LibraryProject } from "../../../services/dltcafe/proj
 import { useCreatorStyles } from "../../../services/dltcafe/creator-styles";
 import { ProjectsView, type ProjectsMode } from "./ProjectsView";
 import { StyleGallery } from "../styles/StyleGallery";
+import { CarouselsView } from "../carousel/CarouselsView";
+import { BrandLibrary } from "../brand/BrandLibrary";
 import { toast } from "../../../stores/notification-store";
 import { DRAG_STYLE, NO_DRAG_STYLE, type EditorChrome } from "../../editor/shell/editor-chrome";
 
-export type HomeSection = "home" | "projects" | "styles" | "shorts" | "templates" | "archived" | "trash";
+export type HomeSection = "home" | "projects" | "carousels" | "brands" | "styles" | "shorts" | "templates" | "archived" | "trash";
 
 const FORMATS = [
   { id: "vertical", label: "Vertical", hint: "Reels, TikTok, Shorts", width: 1080, height: 1920, icon: Smartphone },
@@ -88,6 +90,8 @@ export const HomeScreen: React.FC<{
   const nav: Array<{ id: HomeSection; label: string; icon: React.ElementType; count?: number }> = [
     { id: "home", label: "Home", icon: House },
     { id: "projects", label: "Projects", icon: FolderKanban, count: counts.projects },
+    { id: "carousels", label: "Carousels", icon: Images },
+    { id: "brands", label: "Brands", icon: BadgeCheck },
     { id: "styles", label: "Creator styles", icon: Palette, count: styleCount || undefined },
     ...(shortsCount ? [{ id: "shorts" as const, label: "Shorts Studio", icon: Clapperboard, count: shortsCount }] : []),
     ...(templates ? [{ id: "templates" as const, label: "Templates", icon: LayoutTemplate }] : []),
@@ -185,10 +189,21 @@ export const HomeScreen: React.FC<{
                 <Section title="Recent projects" action={counts.projects > 8 ? { label: "All projects", onClick: () => setSection("projects") } : undefined} icon={Clock}>
                   {loading ? <p className="text-[12px] text-fg-muted">Loading projects…</p> : <ProjectsView mode="all" projects={projects} reload={reload} onOpen={open} limit={8} openingId={openingId} />}
                 </Section>
+                <Section title="Carousels" action={{ label: "All carousels", onClick: () => setSection("carousels") }} icon={Images}>
+                  <CarouselsView limit={6} compact />
+                </Section>
                 <Section title="Creator styles" action={{ label: "Browse all styles", onClick: () => setSection("styles") }} icon={Palette}>
                   <StyleGallery limit={6} compact hideToolbar columns="grid-cols-[repeat(auto-fill,minmax(150px,1fr))]" onJobStarted={onEnterEditor} />
                 </Section>
               </>
+            ) : section === "carousels" ? (
+              <Section title="Carousels" subtitle="Instagram carousels made with carousel-studio: open one to edit its slides, notes and caption.">
+                <CarouselsView />
+              </Section>
+            ) : section === "brands" ? (
+              <Section title="Brands" subtitle="Each venture's brand folder: doc, colours, logos, photos, characters, carousel styles and inspiration.">
+                <BrandLibrary />
+              </Section>
             ) : section === "styles" || section === "shorts" ? (
               <Section title="Creator styles" subtitle="Pick a style, add your footage, and Claude makes the edit. It opens here for review.">
                 <StyleGallery onJobStarted={onEnterEditor} collection={section === "shorts" ? "shorts-studio" : ""} />

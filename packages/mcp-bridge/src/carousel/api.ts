@@ -3,11 +3,12 @@
 // transport and the access checks (the hub: pairing code, allowed Origin for writes); this module
 // only maps a path to work.
 import { CarouselError } from "../../../carousel/src/model";
-import { brandFile, getBrand, listBrands, listCarousels, writeBrandDoc } from "./brands";
+import { brandFile, getBrand, listBrands, listCarousels, requestStyle, styleRequests, updateStyleRequest, writeBrandDoc } from "./brands";
 import { isVenture, runDirFromKey, runKey, VENTURES } from "./config";
 import { getJob, listJobs, stopJob, type Job } from "./jobs";
 import {
   applyPart,
+  buildLive,
   createJob,
   duplicate,
   exportCarousel,
@@ -70,6 +71,14 @@ export async function handleCarouselApi(method: string, rel: string, query: URLS
         writeBrandDoc(a, String((await body()).text ?? ""));
         return ok(getBrand(a));
       }
+      if (b === "style-request" && method === "POST") {
+        const x = await body();
+        return ok(requestStyle(a, String(x.board ?? ""), typeof x.note === "string" ? x.note : undefined));
+      }
+      if (b === "style-request" && method === "PATCH") {
+        const x = await body();
+        return ok(updateStyleRequest(a, String(x.board ?? ""), x as never));
+      }
       if (b === "file" && method === "GET") {
         const f = brandFile(a, parts.slice(3).join("/"));
         return f ? { status: 200, file: f } : bad(404, "Not found");
@@ -92,6 +101,21 @@ export async function handleCarouselApi(method: string, rel: string, query: URLS
       if (brand) return isVenture(brand) ? ok({ carousels: listCarousels(brand).map((e) => ({ ...e, key: runKey(e.runDir) })) }) : bad(404, "Unknown brand");
       return ok({ carousels: VENTURES.flatMap((v) => listCarousels(v).map((e) => ({ ...e, brand: v, key: runKey(e.runDir) }))) });
     }
+    // Everything waiting for the agent: style requests from inspiration boards, carousels whose slides need writing.
+    if (head === "requests" && method === "GET") {
+      const styles = VENTURES.flatMap((v) => styleRequests(v).map((r) => ({ brand: v, ...r })));
+      const carousels = VENTURES.flatMap((v) => listCarousels(v).filter((e) => e.hasDoc).map((e) => ({ brand: v, ...e, key: runKey(e.runDir) })))
+        .map((e) => {
+          try {
+            const d = loadDoc(e.runDir);
+            return d.brief && d.brief.status !== "done" ? { brand: e.brand, key: e.key, runDir: e.runDir, name: d.name, brief: d.brief } : null;
+          } catch {
+            return null;
+          }
+        })
+        .filter(Boolean);
+      return ok({ styles, carousels });
+    }
     if (head === "create" && method === "POST") {
       const args = await body();
       const job = createJob(args as never);
@@ -112,7 +136,12 @@ export async function handleCarouselApi(method: string, rel: string, query: URLS
     if (head === "runs") {
       if (a === "open" && method === "POST") {
         const dir = resolveRun(String((await body()).dir ?? ""));
-        saveDoc(loadDoc(dir));
+        const doc = saveDoc(loadDoc(dir));
+        // Live slides preview from their built page: build the ones that have none yet.
+        if (doc.engine === "live") {
+          const missing = doc.slides.filter((s) => !runFile(dir, `slides/${s.id}/index.html`)).map((s) => s.id);
+          await buildLive(dir, missing).catch(() => undefined);
+        }
         return ok(docView(dir));
       }
       const dir = a ? runDirFromKey(a) : null;

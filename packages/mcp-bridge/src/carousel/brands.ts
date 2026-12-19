@@ -5,7 +5,7 @@
 //   inspiration/<board>/         reference images; a board can become a brand carousel style
 // Colours are never invented: without a sheet, only hex values written in the doc's
 // "Colours" section count.
-import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { BRAND_TOKENS, type BrandSheet, liveThemeFromBrand, liveThemeWarnings, ventureName } from "../../../carousel/src/brand";
 import { brandDir, IMAGE_EXT, isDir, isFile, safeJoin, VENTURES, VIDEO_EXT, workspaceDir, MEDIA_TYPES } from "./config";
@@ -180,6 +180,7 @@ export interface BrandDetail extends BrandSummary {
   readonly liveThemeWarnings: string[];
   readonly carouselList: CarouselEntry[];
   readonly workspace: string;
+  readonly styleRequests: StyleRequest[];
 }
 
 export function getBrand(venture: string): BrandDetail {
@@ -210,6 +211,7 @@ export function getBrand(venture: string): BrandDetail {
     liveThemeWarnings: theme ? liveThemeWarnings(theme) : [],
     carouselList: listCarousels(venture),
     workspace: workspaceDir(venture),
+    styleRequests: styleRequests(venture),
   };
 }
 
@@ -226,4 +228,50 @@ export function brandFile(venture: string, rel: string): string | null {
   const full = safeJoin(brandDir(venture), rel);
   if (!full || !MEDIA_TYPES[path.extname(full).toLowerCase()]) return null;
   return isFile(full) ? full : null;
+}
+
+// ---- "Build style from this": requests for the agent, kept next to the brand's styles ----
+
+export interface StyleRequest {
+  readonly board: string;
+  readonly files: string[];
+  readonly status: "waiting" | "in-progress" | "done" | "cancelled";
+  readonly note?: string;
+  readonly styleId?: string;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+const requestsDir = (venture: string): string => path.join(workspaceDir(venture), "styles", "requests");
+const boardSlug = (board: string): string => board.replace(/[^\w.-]+/g, "-").replace(/^-+|-+$/g, "") || "inspiration";
+
+export function styleRequests(venture: string): StyleRequest[] {
+  let names: string[];
+  try {
+    names = readdirSync(requestsDir(venture)).filter((n) => n.endsWith(".json"));
+  } catch {
+    return [];
+  }
+  return names.map((n) => readJson<StyleRequest>(path.join(requestsDir(venture), n))).filter((r): r is StyleRequest => Boolean(r));
+}
+
+export function requestStyle(venture: string, board: string, note?: string): StyleRequest {
+  const boards = getBrand(venture).boardFiles;
+  const files = boards[board];
+  if (!files || !files.length) throw new Error(`The inspiration board "${board || "(loose files)"}" has no images`);
+  const dir = path.join(brandDir(venture), "inspiration", board);
+  const now = new Date().toISOString();
+  const req: StyleRequest = { board, files: files.map((f) => path.join(dir, f)), status: "waiting", ...(note ? { note } : {}), createdAt: now, updatedAt: now };
+  mkdirSync(requestsDir(venture), { recursive: true });
+  writeFileSync(path.join(requestsDir(venture), `${boardSlug(board)}.json`), JSON.stringify(req, null, 2));
+  return req;
+}
+
+export function updateStyleRequest(venture: string, board: string, patch: { status?: StyleRequest["status"]; note?: string; styleId?: string }): StyleRequest {
+  const file = path.join(requestsDir(venture), `${boardSlug(board)}.json`);
+  const cur = readJson<StyleRequest>(file);
+  if (!cur) throw new Error(`No style request for board "${board}"`);
+  const next: StyleRequest = { ...cur, ...patch, updatedAt: new Date().toISOString() };
+  writeFileSync(file, JSON.stringify(next, null, 2));
+  return next;
 }

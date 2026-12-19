@@ -20,5 +20,7 @@ export async function handleCarouselRequest(request: Request, pathname: string):
   const headers = new Headers(upstream.headers);
   headers.set("Content-Type", contentTypeOf(reply.file));
   for (const [k, v] of Object.entries(base)) headers.set(k, v);
+  // Slide previews run in a sandboxed (opaque-origin) iframe; let it load its own fonts and assets.
+  headers.set("Access-Control-Allow-Origin", "*");
   return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers });
 }

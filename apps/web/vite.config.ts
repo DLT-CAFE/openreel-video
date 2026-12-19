@@ -41,6 +41,7 @@ export default defineConfig({
       "@openreel/core": path.resolve(__dirname, "../../packages/core/src"),
       "@openreel/agent": path.resolve(__dirname, "../../packages/agent/src"),
       "@openreel/review": path.resolve(__dirname, "../../packages/review/src"), // DLT Cafe
+      "@openreel/carousel": path.resolve(__dirname, "../../packages/carousel/src"), // DLT Cafe
       "@openreel/ui": path.resolve(__dirname, "../../packages/ui/src"),
     },
   },

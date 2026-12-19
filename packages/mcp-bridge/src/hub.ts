@@ -279,7 +279,8 @@ export function startHub(options: HubOptions): Promise<RunningHub> {
     const reply = await handleCarouselApi(method, rel, url.searchParams, () => readBody(req));
     if ("json" in reply) sendJson(res, reply.status, reply.json, headers);
     else if ("html" in reply) res.writeHead(reply.status, { ...headers, "Content-Type": "text/html; charset=utf-8" }).end(reply.html);
-    else sendFile(req, res, reply.file, headers);
+    // Slide previews run in a sandboxed (opaque-origin) iframe; let it load its own fonts and assets.
+    else sendFile(req, res, reply.file, { ...headers, "Access-Control-Allow-Origin": "*" });
   };
 
   const server = createServer((req, res) => {

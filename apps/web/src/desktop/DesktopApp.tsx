@@ -5,6 +5,7 @@ import { EditorChromeProvider, type EditorChrome } from "../components/editor/sh
 import { DesktopStartScreen } from "./start/DesktopStartScreen";
 import { DesktopExportButton } from "./editor/DesktopExportButton";
 import { ToastContainer } from "../components/Toast"; // DLT Cafe
+import { CarouselHost } from "../components/dltcafe/carousel/CarouselStudio"; // DLT Cafe
 import { EditorBootstrapGate } from "./editor/EditorBootstrapGate";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { useProjectStore } from "../stores/project-store";
@@ -146,6 +147,7 @@ export function DesktopApp(): JSX.Element {
           )}
         </ErrorBoundary>
       </div>
+      <CarouselHost />{/* DLT Cafe: the carousel studio, over everything while a carousel is open */}
       <UpdateBanner />
       {!hasProject ? <SettingsDialog /> : null}{/* the editor's top bar mounts its own */}
       <ToastContainer />{/* DLT Cafe: desktop shell had no toast host, so notifications were invisible */}

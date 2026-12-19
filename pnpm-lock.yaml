@@ -338,6 +338,9 @@ importers:
       '@openreel/agent':
         specifier: workspace:*
         version: link:../../packages/agent
+      '@openreel/carousel':
+        specifier: workspace:*
+        version: link:../../packages/carousel
       '@openreel/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -465,6 +468,9 @@ importers:
 
   packages/agent:
     dependencies:
+      '@openreel/carousel':
+        specifier: workspace:*
+        version: link:../carousel
       '@openreel/core':
         specifier: workspace:*
         version: link:../core
