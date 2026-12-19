@@ -48,6 +48,8 @@ export interface PortableEditImportResult {
   readonly filesReused: number;
   readonly audioSeparated: number;
   readonly clampedClips: number;
+  /** Same-name files linked although their size differs (duration matched). */
+  readonly linkedByName?: readonly { readonly name: string; readonly expectedSize: number; readonly size: number }[];
   readonly durationSec: number;
   readonly missing: readonly { readonly id: string; readonly name: string; readonly reason: string }[];
 }
@@ -82,7 +84,7 @@ export const DLTCAFE_TOOLS: RegisteredTool[] = [
     domain: "project",
     title: "Import portable edit from local path",
     description:
-      "Load an openreel-edit v2 JSON (e.g. written by pr-handoff `prh.py openreel`) from an approved local folder and REPLACE the current project's timeline with it as one undo step (desktop app only). Media are relinked by file name + size from mediaDir (absolute, ~/, or relative to the JSON's folder; default: the JSON's folder), importing each file once with the same folder rules as import_media_from_path. Audio-track refs to video files get their audio separated. Returns linked/missing counts. Create or open the target project first, then save_project.",
+      "Load an openreel-edit v2 JSON (e.g. written by pr-handoff `prh.py openreel`) from an approved local folder and REPLACE the current project's timeline with it as one undo step (desktop app only). Media are relinked by file name + size from mediaDir (a same-name file of a different size, e.g. an upscaled replacement, still links when its duration matches within 0.5 s, and is listed in linkedByName) (absolute, ~/, or relative to the JSON's folder; default: the JSON's folder), importing each file once with the same folder rules as import_media_from_path. Audio-track refs to video files get their audio separated. Returns linked/missing counts. Create or open the target project first, then save_project.",
     inputSchema: obj({ path: str, mediaDir: str }, ["path"]),
     readOnly: false,
     destructive: true,
@@ -103,6 +105,7 @@ export const DLTCAFE_TOOLS: RegisteredTool[] = [
         `media ${res.linked}/${res.mediaRefs} linked (${res.filesImported} files imported, ${res.filesReused} reused, ` +
         `${res.audioSeparated} audio separated)` +
         (res.clampedClips ? `; ${res.clampedClips} clip end(s) trimmed to decoded media length` : "") +
+        (res.linkedByName?.length ? `; ${res.linkedByName.length} file(s) linked by name, size differs` : "") +
         (res.missing.length ? `; ${res.missing.length} MISSING` : "");
       return ok(summary, res);
     },

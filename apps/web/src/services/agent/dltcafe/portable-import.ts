@@ -21,6 +21,18 @@ import { importLocalMediaFile } from "./local-media-import";
 /** Clips may end this far past the decoded media end before import fails (s). */
 const CLAMP_TOLERANCE_SEC = 0.25;
 
+/**
+ * A file whose name matches but whose size differs (re-encoded or upscaled
+ * replacement) is still linked when its duration is within this much (s).
+ */
+export const RELINK_DURATION_TOLERANCE_SEC = 0.5;
+
+/** True when a same-name replacement file can stand in for the original. */
+export function durationMatches(expected: number | undefined, actual: number): boolean {
+  if (expected === undefined || !Number.isFinite(expected) || expected <= 0) return true;
+  return Math.abs(expected - actual) <= RELINK_DURATION_TOLERANCE_SEC;
+}
+
 export interface PortableImportReport {
   readonly projectName: string;
   readonly tracks: number;
@@ -31,6 +43,8 @@ export interface PortableImportReport {
   readonly filesReused: number;
   readonly audioSeparated: number;
   readonly clampedClips: number;
+  /** Files linked by name and duration although their size differs (replacements). */
+  readonly linkedByName: readonly { readonly name: string; readonly expectedSize: number; readonly size: number }[];
   readonly durationSec: number;
   readonly missing: readonly { readonly id: string; readonly name: string; readonly reason: string }[];
 }
@@ -123,8 +137,33 @@ export async function importPortableEditFromPath(
   const separatedByFile = new Map<string, MediaItem | Error>();
   let filesImported = 0;
   let filesReused = 0;
+  const linkedByName: { name: string; expectedSize: number; size: number }[] = [];
 
-  const resolveFile = async (name: string, size: number): Promise<MediaItem> => {
+  const importByName = async (name: string, size: number, expectedDuration?: number): Promise<MediaItem> => {
+    try {
+      const ref = await importLocalMediaFile(`${mediaDir}/${name}`, { expectedSize: size });
+      const item = useProjectStore.getState().project.mediaLibrary.items.find((m) => m.id === ref.mediaId);
+      if (!item) throw new Error("Imported media did not appear in the library");
+      return item;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (!message.startsWith("Size mismatch")) throw error;
+      // Same name, different size: accept a replacement whose duration matches.
+      const ref = await importLocalMediaFile(`${mediaDir}/${name}`);
+      const item = useProjectStore.getState().project.mediaLibrary.items.find((m) => m.id === ref.mediaId);
+      if (!item) throw new Error("Imported media did not appear in the library");
+      if (!durationMatches(expectedDuration, item.metadata.duration)) {
+        await useProjectStore.getState().deleteMedia(item.id).catch(() => undefined);
+        throw new Error(
+          `${message}; duration ${item.metadata.duration.toFixed(2)}s on disk, ${expectedDuration?.toFixed(2)}s expected`,
+        );
+      }
+      linkedByName.push({ name, expectedSize: size, size: item.sourceFile?.size ?? item.blob?.size ?? 0 });
+      return item;
+    }
+  };
+
+  const resolveFile = async (name: string, size: number, expectedDuration?: number): Promise<MediaItem> => {
     const key = fileKey(name, size);
     const cached = baseByFile.get(key);
     if (cached instanceof Error) throw cached;
@@ -134,9 +173,7 @@ export async function importPortableEditFromPath(
       if (item) {
         filesReused++;
       } else {
-        const ref = await importLocalMediaFile(`${mediaDir}/${name}`, { expectedSize: size });
-        item = useProjectStore.getState().project.mediaLibrary.items.find((m) => m.id === ref.mediaId);
-        if (!item) throw new Error("Imported media did not appear in the library");
+        item = await importByName(name, size, expectedDuration);
         importedIds.add(item.id);
         filesImported++;
       }
@@ -173,7 +210,7 @@ export async function importPortableEditFromPath(
     const name = ref.sourceFile?.name ?? ref.name;
     const size = ref.sourceFile?.size ?? ref.metadata.fileSize;
     try {
-      const base = await resolveFile(name, size);
+      const base = await resolveFile(name, size, ref.metadata?.duration);
       let target = base;
       if (ref.type !== base.type) {
         if (ref.type === "audio" && base.type === "video") {
@@ -220,6 +257,7 @@ export async function importPortableEditFromPath(
     filesReused,
     audioSeparated: extraItems.length,
     clampedClips: clamped,
+    linkedByName,
     durationSec: restored.project.timeline.duration,
     missing: [
       ...missing,

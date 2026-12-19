@@ -39,3 +39,13 @@ describe("portable import helpers", () => {
     expect(big.clamped).toBe(0);
   });
 });
+
+describe("same-name replacement files", () => {
+  it("accepts a replacement whose duration is within tolerance", async () => {
+    const { durationMatches } = await import("./portable-import");
+    expect(durationMatches(6.05, 6.06)).toBe(true);
+    expect(durationMatches(6.05, 7.2)).toBe(false);
+    expect(durationMatches(undefined, 3)).toBe(true);
+    expect(durationMatches(0, 3)).toBe(true);
+  });
+});
