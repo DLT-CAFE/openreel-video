@@ -4,6 +4,7 @@
 // Type-only imports from ./registry: a runtime import would create an
 // evaluation cycle (registry.ts imports this file before its helpers exist).
 import type { RegisteredTool } from "./registry";
+import { CAROUSEL_TOOLS } from "./registry-dltcafe-carousel";
 import type { JSONSchema, ToolResult } from "./types";
 import type { Project } from "@openreel/core/types/project";
 import {
@@ -544,3 +545,6 @@ DLTCAFE_TOOLS.push({
     return ok(`Review ${event.event} at ${event.at}`, { ...event, cursor: event.at, ...batchFlag() });
   },
 });
+
+// DLT Cafe: carousels and brands (registry-dltcafe-carousel.ts).
+DLTCAFE_TOOLS.push(...CAROUSEL_TOOLS);

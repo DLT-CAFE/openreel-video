@@ -26,7 +26,6 @@ describe.skipIf(!hasSkill)("carousel api", () => {
     mkdirSync(path.join(liveDir, "src"));
     for (const n of ["01-hook", "02-easing"]) cpSync(path.join(live, "src", `${n}.html`), path.join(liveDir, "src", `${n}.html`));
     writeFileSync(path.join(liveDir, "carousel.json"), JSON.stringify({ title: "T", slides: ["01-hook", "02-easing"] }));
-    writeFileSync(path.join(liveDir, "src/02-easing.html"), readFileSync(path.join(liveDir, "src/02-easing.html"), "utf8").replace('<div id="w-linear" class="big"', '<div id="w-linear" class="big" data-edit="word1" data-edit-attr="data-word"'));
     staticDir = path.join(tmp, "runs", "r1");
     mkdirSync(staticDir, { recursive: true });
     writeFileSync(path.join(staticDir, "plan.json"), JSON.stringify({ slug: "r1", template: "template-chalk.html", handle: "@x", slides: [{ index: 1, headline: "Hi", lines: ["A", "B"] }, { index: 2, headline: "Two" }] }));
@@ -38,9 +37,9 @@ describe.skipIf(!hasSkill)("carousel api", () => {
     expect(o.json.doc.slides.map((s: any) => s.id)).toEqual(["01-hook", "02-easing"]);
     const key = o.json.key;
     const p = await call("GET", `runs/${key}/slides/02-easing/parts`);
-    expect(p.json.parts.find((x: any) => x.key === "word1").value).toBe("LINEAR.");
+    expect(p.json.parts.find((x: any) => x.key === "headline").value).toBe("LINEAR.");
     expect(p.json.parts.find((x: any) => x.key === "duration").value).toBe(8);
-    const e = await call("POST", `runs/${key}/slides/02-easing/part`, { key: "word1", value: "SMOOTH." });
+    const e = await call("POST", `runs/${key}/slides/02-easing/part`, { key: "headline", value: "SMOOTH." });
     expect(e.status).toBe(200);
     expect(readFileSync(path.join(liveDir, "src/02-easing.html"), "utf8")).toContain('data-word="SMOOTH."');
     const bad = await call("POST", `runs/${key}/slides/02-easing/part`, { key: "duration", value: 5 });

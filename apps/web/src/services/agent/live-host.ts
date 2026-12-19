@@ -59,6 +59,7 @@ import { importLocalMediaFile } from "./dltcafe/local-media-import";
 import { importPortableEditFromPath } from "./dltcafe/portable-import";
 import { useCreatorStyles } from "../dltcafe/creator-styles"; // DLT Cafe
 import { startStyleJob, useStyleJobs } from "../dltcafe/style-jobs"; // DLT Cafe
+import { api as carouselRequest, openCarousel, useCarouselStore } from "../dltcafe/carousel"; // DLT Cafe
 import { getReview, reviewEventSince, type ReviewEvent, type ReviewState } from "@openreel/review";
 
 const MIME_BY_EXT: Record<string, string> = {
@@ -339,6 +340,17 @@ export class LiveEditorHost implements EditingHost {
       return { root: "", ok: false, error: error ?? "Creator styles unavailable", styles: [] };
     }
     return { root: index.root, ok: index.ok, ...(index.error ? { error: index.error } : {}), styles: index.styles as unknown as Record<string, unknown>[] };
+  }
+
+  /** DLT Cafe: the carousel + brand API (same one the carousel studio uses). */
+  async carouselApi(method: string, path: string, body?: unknown) {
+    return carouselRequest(method, path, body);
+  }
+
+  /** DLT Cafe: show a carousel in the studio. */
+  async openCarousel(runDir: string) {
+    const view = await openCarousel({ dir: runDir });
+    if (!view) throw new Error(useCarouselStore.getState().error ?? "Couldn't open the carousel");
   }
 
   /** DLT Cafe: "Use this style" jobs. */

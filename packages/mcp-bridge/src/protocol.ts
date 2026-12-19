@@ -39,6 +39,8 @@ export const LONG_RUNNING_TOOLS = new Set<string>([
   "sync_motion_to_audio",
   "import_portable_edit",
   "start_style_job",
+  "create_carousel", // DLT Cafe: waits for carousel-studio
+  "render_carousel_slide",
 ]);
 export const LONG_RUNNING_TIMEOUT_MS = 30 * 60_000;
 export const STANDARD_CALL_TIMEOUT_MS = 120_000;

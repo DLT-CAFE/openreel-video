@@ -280,6 +280,10 @@ export interface EditingHost {
   listStyleJobs?(): Promise<readonly Record<string, unknown>[]>;
   startStyleJob?(input: { styleId: string; paths: readonly string[]; name?: string; notes?: string }): Promise<Record<string, unknown>>;
   updateStyleJob?(id: string, patch: { status?: string; reviewId?: string; message?: string }): Promise<Record<string, unknown> | null>;
+  /** DLT Cafe: the carousel + brand API (packages/mcp-bridge/src/carousel/api.ts). Throws with the API's message on errors. */
+  carouselApi?(method: string, path: string, body?: unknown): Promise<unknown>;
+  /** DLT Cafe: show a carousel run folder in the carousel studio. */
+  openCarousel?(runDir: string): Promise<void>;
   /**
    * Render a motion composition to a finished video file (mp4 / transparent
    * WebM / ProRes 4444 MOV). Optional because it needs the renderer-side motion
