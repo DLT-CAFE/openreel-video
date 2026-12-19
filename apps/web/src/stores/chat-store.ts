@@ -20,6 +20,7 @@ import {
 } from "./chat-history-store";
 import { useSettingsStore } from "./settings-store";
 import { useProjectStore } from "./project-store";
+import { runCliTurn, useAgentPicker, type CliAgentId } from "../services/dltcafe/cli-agents"; // DLT Cafe
 
 export type ChatStatus = "idle" | "running" | "awaiting_confirm" | "error";
 
@@ -143,6 +144,12 @@ export const useChatStore = create<ChatState>((set, get) => ({
     if (!trimmed) return;
     const current = get();
     if (current.status === "running" || current.status === "awaiting_confirm") {
+      return;
+    }
+    // DLT Cafe: Claude Code / Codex answer through their own CLI (services/dltcafe/cli-agents.ts).
+    const cliAgent = useAgentPicker.getState().agent;
+    if (cliAgent !== "api") {
+      await sendViaCli(cliAgent, trimmed, set, get);
       return;
     }
     if (!useProjectStore.getState().hasOpenProject) {
@@ -498,3 +505,63 @@ export const useChatStore = create<ChatState>((set, get) => ({
     });
   },
 }));
+
+// DLT Cafe: one chat turn answered by Claude Code or Codex. The stream fills the same assistant
+// message, tool cards and confirm card as the API path; the CLI's permission prompts use the
+// confirm card (Approve / Approve all this turn / Reject), Stop kills the process.
+type SetChat = (partial: Partial<ChatState> | ((s: ChatState) => Partial<ChatState>)) => void;
+async function sendViaCli(agent: CliAgentId, text: string, set: SetChat, get: () => ChatState): Promise<void> {
+  const active = get();
+  const projectId = useProjectStore.getState().hasOpenProject ? useProjectStore.getState().project?.id ?? null : active.projectId;
+  const conversationId = active.currentConversationId ?? genId();
+  const userMessage: ChatMessage = { id: genId(), role: "user", text, toolCalls: [] };
+  const assistant: ChatMessage = { id: genId(), role: "assistant", text: "", toolCalls: [] };
+  const seq = ++activeSeq;
+  const controller = new AbortController();
+  set((state) => ({
+    messages: [...state.messages, userMessage, assistant],
+    status: "running",
+    error: null,
+    abortController: controller,
+    pendingConfirm: null,
+    projectId,
+    currentConversationId: conversationId,
+    conversationStartedAt: state.conversationStartedAt ?? Date.now(),
+    lastTurnCommitted: false,
+  }));
+  const update = (fn: (m: ChatMessage) => ChatMessage): void => {
+    if (activeSeq !== seq) return;
+    set((state) => ({ messages: state.messages.map((m) => (m.id === assistant.id ? fn(m) : m)) }));
+  };
+  await runCliTurn(agent, text, {
+    conversationId,
+    appendText: (t) => update((m) => ({ ...m, text: m.text + t })),
+    upsertTool: (id, patch) =>
+      update((m) => {
+        const exists = m.toolCalls.some((tc) => tc.id === id);
+        const result: ToolResult | undefined = patch.summary !== undefined ? { ok: patch.ok !== false, summary: patch.summary } : undefined;
+        const toolCalls = exists
+          ? m.toolCalls.map((tc) => (tc.id === id ? { ...tc, status: patch.status, ...(result ? { result } : {}) } : tc))
+          : [...m.toolCalls, { id, name: patch.name ?? "tool", args: patch.args ?? {}, status: patch.status, ...(result ? { result } : {}) }];
+        return { ...m, toolCalls };
+      }),
+    setNotice: (notice) => update((m) => ({ ...m, notice })),
+    askConfirm: (call) =>
+      new Promise<ConfirmDecision>((resolve) => {
+        if (activeSeq !== seq) return resolve("reject");
+        set({ status: "awaiting_confirm", pendingConfirm: { call, resolve } });
+      }),
+    setAbort: (abort) => controller.signal.addEventListener("abort", abort, { once: true }),
+    finish: ({ error }) => {
+      if (activeSeq !== seq) return;
+      set((state) => ({
+        status: error ? "error" : "idle",
+        error: error ?? null,
+        abortController: null,
+        pendingConfirm: null,
+        messages: state.messages.map((m) => (m.id === assistant.id ? { ...m, toolCalls: m.toolCalls.map((tc) => (tc.status === "running" ? { ...tc, status: "rejected" as const } : tc)) } : m)),
+      }));
+      saveConversationSnapshot(get());
+    },
+  });
+}

@@ -4,12 +4,15 @@ import { ToolcraftIconButton as IconButton } from "@openreel/ui";
 import { ToolcraftTextAreaControl } from "@openreel/ui";
 import { Send, Square } from "@/icons/lucide-compat";
 import { useChatStore } from "../../../stores/chat-store";
+import { AgentPicker } from "../../dltcafe/agents/AgentPicker"; // DLT Cafe
+import { AGENT_NAMES, useAgentPicker } from "../../../services/dltcafe/cli-agents"; // DLT Cafe
 
 export function ChatComposer(): JSX.Element {
   const status = useChatStore((s) => s.status);
   const send = useChatStore((s) => s.send);
   const stop = useChatStore((s) => s.stop);
   const [text, setText] = useState("");
+  const agent = useAgentPicker((s) => s.agent); // DLT Cafe
   const busy = status === "running" || status === "awaiting_confirm";
 
   const submit = useCallback(() => {
@@ -39,7 +42,7 @@ export function ChatComposer(): JSX.Element {
           onChange={setText}
           onKeyDown={onKeyDown}
           rows={2}
-          placeholder="Ask the AI to edit your video…"
+          placeholder={agent === "api" ? "Ask the AI to edit your video…" : `Ask ${AGENT_NAMES[agent]}…`}
           inputClassName="block w-full resize-none bg-transparent px-3 py-2 pr-11 text-[13px] text-fg outline-none placeholder:text-fg-muted"
         />
         <div className="absolute bottom-1.5 right-1.5">
@@ -65,9 +68,7 @@ export function ChatComposer(): JSX.Element {
           )}
         </div>
       </div>
-      <div className="mt-1 px-1 text-[10px] text-fg-muted">
-        Enter to send · Shift+Enter for a new line
-      </div>
+      <AgentPicker disabled={busy} />{/* DLT Cafe: API model, Claude Code or Codex */}
     </div>
   );
 }

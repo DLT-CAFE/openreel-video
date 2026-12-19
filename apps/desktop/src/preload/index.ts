@@ -13,6 +13,18 @@ contextBridge.exposeInMainWorld("openreel", {
     getWebPairing: () => ipcRenderer.invoke("dltcafe:pairing:get"),
     rotateWebPairing: () => ipcRenderer.invoke("dltcafe:pairing:rotate"),
     installCommandLineTool: () => ipcRenderer.invoke("dltcafe:cli:install"),
+    // Claude Code / Codex chat agents (the CLI runs in the main process).
+    agents: {
+      api: (method: "GET" | "POST", rel: string, body?: unknown) => ipcRenderer.invoke("dltcafe:agents:api", { method, rel, body }),
+      subscribe: (runId: string, cb: (event: unknown) => void) => {
+        const handler = (_e: unknown, id: string, event: unknown) => {
+          if (id === runId) cb(event);
+        };
+        ipcRenderer.on("dltcafe:agents:event", handler);
+        void ipcRenderer.invoke("dltcafe:agents:subscribe", runId);
+        return () => ipcRenderer.removeListener("dltcafe:agents:event", handler);
+      },
+    },
   },
   onMenuAction: (cb: (id: string) => void) => {
     const handler = (_event: unknown, id: string) => cb(id);

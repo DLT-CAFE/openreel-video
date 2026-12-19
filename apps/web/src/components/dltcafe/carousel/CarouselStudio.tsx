@@ -17,6 +17,7 @@ import { SlideNotes } from "./SlideNotes";
 import { CodeTab } from "./CodeTab";
 import { PhonePreview } from "./PhonePreview";
 import { pathOfFile } from "./MediaPicker";
+import { AgentChat } from "../agents/AgentChat";
 import { DRAG_STYLE, NO_DRAG_STYLE } from "../../editor/shell/editor-chrome";
 
 const DESKTOP = typeof window !== "undefined" && window.openreel?.platform === "desktop";
@@ -62,6 +63,7 @@ export const CarouselStudio: React.FC = () => {
   const [tab, setTab] = useState<Tab>("edit");
   const [mode, setMode] = useState<SlideMode>("live");
   const [phone, setPhone] = useState(false);
+  const [chat, setChat] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropHint, setDropHint] = useState(false);
   const seen = useRef("");
@@ -136,6 +138,7 @@ export const CarouselStudio: React.FC = () => {
           ))}
         </div>
         <button type="button" onClick={() => setPhone(true)} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-2.5 text-[12px] hover:bg-bg-2"><Smartphone size={14} /> Phone</button>
+        <button type="button" onClick={() => setChat((c) => !c)} aria-pressed={chat} className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-[12px] ${chat ? "border-accent bg-accent/10 text-accent" : "border-border hover:bg-bg-2"}`}><MessageSquare size={14} /> Chat</button>
         <button type="button" disabled={job?.status === "running"} onClick={() => void store().render(doc.slides.filter((s) => s.stale || !s.source).map((s) => s.id).length ? doc.slides.filter((s) => s.stale || !s.source).map((s) => s.id) : undefined)}
           className="inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-[12px] font-medium text-white disabled:opacity-50">
           {job?.status === "running" ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
@@ -207,6 +210,7 @@ export const CarouselStudio: React.FC = () => {
             {tab === "code" && <CodeTab />}
           </div>
         </aside>
+        {chat && <AgentChat onClose={() => setChat(false)} />}
       </div>
       {phone && <PhonePreview view={view} rev={rev} onClose={() => setPhone(false)} />}
     </div>

@@ -30,6 +30,8 @@ import {
 import { newPairToken, writeHubState, type HubState } from "./state";
 import { toolsCacheFile } from "./paths";
 import { buildStylesIndex, contentType, readStylesRoot, resolveStyleFile, writeStylesRoot } from "./styles";
+import { handleAgentApi } from "./cli-agents/api";
+import { subscribe as subscribeAgentRun } from "./cli-agents/runner";
 import { handleCarouselApi, WRITE_METHODS } from "./carousel/api"; // DLT Cafe: carousels, brands
 
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
@@ -283,6 +285,43 @@ export function startHub(options: HubOptions): Promise<RunningHub> {
     else sendFile(req, res, reply.file, { ...headers, "Access-Control-Allow-Origin": "*" });
   };
 
+  // DLT Cafe: Claude Code / Codex chat agents for a paired browser tab: /agents/k/<pairing code>/<status|connect|runs…>.
+  // Starting a CLI runs code on this computer, so every request needs the pairing code AND an allowed Origin.
+  const serveAgents = async (req: IncomingMessage, res: ServerResponse, key: string, rel: string, origin: string | undefined): Promise<void> => {
+    const headers: Record<string, string> = { "Cache-Control": "no-store", ...(origin && origins.has(origin) ? { "Access-Control-Allow-Origin": origin, Vary: "Origin" } : {}) };
+    const method = req.method ?? "GET";
+    if (method === "OPTIONS") {
+      res.writeHead(204, { ...headers, "Access-Control-Allow-Methods": "GET, POST", "Access-Control-Allow-Headers": "Content-Type" }).end();
+      return;
+    }
+    if (!origin || !origins.has(origin)) {
+      sendJson(res, 403, { error: "Forbidden origin" }, headers);
+      return;
+    }
+    if (!tokenMatches(key, state.pairToken)) {
+      sendJson(res, 401, { error: "Pair this tab first (Settings > MCP)" }, headers);
+      return;
+    }
+    const ev = /^runs\/([^/]+)\/events$/.exec(rel);
+    if (ev && method === "GET") {
+      let unsubscribe: () => void = () => undefined;
+      try {
+        res.writeHead(200, { ...headers, "Content-Type": "text/event-stream", Connection: "keep-alive" });
+        unsubscribe = subscribeAgentRun(ev[1], (e) => {
+          res.write(`data: ${JSON.stringify(e)}\n\n`);
+          if (e.type === "done") res.end();
+        });
+      } catch (e) {
+        res.end(`data: ${JSON.stringify({ type: "done", exitCode: null, ok: false, error: e instanceof Error ? e.message : String(e) })}\n\n`);
+      }
+      req.on("close", () => unsubscribe());
+      return;
+    }
+    const shim = { command: process.execPath, args: options.cliPath ? [options.cliPath] : [], env: { ELECTRON_RUN_AS_NODE: "1" } };
+    const reply = await handleAgentApi(method, rel, () => readBody(req), shim);
+    sendJson(res, reply.status, reply.json, headers);
+  };
+
   const server = createServer((req, res) => {
     void (async () => {
       if (!isLoopbackHost(req.headers.host)) {
@@ -308,6 +347,11 @@ export function startHub(options: HubOptions): Promise<RunningHub> {
       const cm = /^\/carousel\/k\/([^/]+)\/(.*)$/.exec(url.pathname);
       if (cm) {
         await serveCarousel(req, res, decodeURIComponent(cm[1]), cm[2], url, origin);
+        return;
+      }
+      const am = /^\/agents\/k\/([^/]+)\/(.*)$/.exec(url.pathname);
+      if (am) {
+        await serveAgents(req, res, decodeURIComponent(am[1]), am[2], origin);
         return;
       }
       // New pairing code (Settings > MCP in the desktop app): local callers with the shim token only.

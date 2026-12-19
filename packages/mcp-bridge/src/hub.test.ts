@@ -54,6 +54,19 @@ describe("hub security", () => {
     expect(isLoopbackHost(undefined)).toBe(false);
   });
 
+  it("chat agents need an allowed Origin and the pairing code", async () => {
+    const url = (code: string) => `http://127.0.0.1:${hub.port}/agents/k/${code}/runs`;
+    const body = JSON.stringify({ agent: "codex", prompt: "hi" });
+    const noOrigin = await fetch(url(state.pairToken), { method: "POST", body });
+    expect(noOrigin.status).toBe(403);
+    const badOrigin = await fetch(url(state.pairToken), { method: "POST", body, headers: { Origin: "https://evil.example" } });
+    expect(badOrigin.status).toBe(403);
+    const badCode = await fetch(url("wrong"), { method: "POST", body, headers: { Origin: ORIGIN } });
+    expect(badCode.status).toBe(401);
+    const badCwd = await fetch(url(state.pairToken), { method: "POST", body: JSON.stringify({ agent: "codex", prompt: "hi", cwd: "/etc" }), headers: { Origin: ORIGIN } });
+    expect(badCwd.status).toBe(400);
+  });
+
   it("rejects MCP calls without the shim token", async () => {
     await expect(mcp({ jsonrpc: "2.0", id: 1, method: "ping" }, "wrong")).rejects.toThrow(/401/);
   });
