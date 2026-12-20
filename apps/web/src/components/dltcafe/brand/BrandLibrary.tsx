@@ -6,10 +6,11 @@ import React, { useEffect, useState } from "react";
 import { ArrowLeft, Images, Pencil, Save, Sparkles, Wand2 } from "lucide-react";
 import { contrastWarning } from "@openreel/carousel";
 import {
-  api, brandFileUrl, getBrand, listBrands, listStyles, saveBrandDoc, skillUrl, stylePreviewUrl, type BrandDetail, type BrandSummary, type CarouselStyleView,
+  api, brandFileUrl, getBrand, listBrands, listStyles, saveBrandDoc, stylePreviewUrl, type BrandDetail, type BrandSummary, type CarouselStyleView,
 } from "../../../services/dltcafe/carousel";
 import { toast } from "../../../stores/notification-store";
 import { CarouselsView } from "../carousel/CarouselsView";
+import { ExpandButton, StyleCover, StyleViewer } from "../carousel/StyleViewer";
 import { NewCarouselDialog } from "../carousel/NewCarouselDialog";
 
 const Swatch: React.FC<{ name: string; hex?: string }> = ({ name, hex }) => (
@@ -54,16 +55,11 @@ const FitFrame: React.FC<{ src?: string; title: string }> = ({ src, title }) => 
   );
 };
 
-const StylePreview: React.FC<{ s: CarouselStyleView; brand: string; recolour: boolean; onUse: () => void }> = ({ s, brand, recolour, onUse }) => (
+const StylePreview: React.FC<{ s: CarouselStyleView; brand: string; recolour: boolean; onUse: () => void; onView: () => void }> = ({ s, brand, recolour, onUse, onView }) => (
   <div className="overflow-hidden rounded-lg border border-border bg-bg-1">
-    <div className="relative aspect-[4/5] w-full overflow-hidden bg-black">
-      {recolour && s.recolourable ? (
-        <FitFrame title={s.name} src={stylePreviewUrl(s.id, brand)} />
-      ) : s.example || s.preview ? (
-        <img src={skillUrl(s.example ?? s.preview)} alt="" className="h-full w-full object-cover" />
-      ) : (
-        <div className="grid h-full w-full place-items-center" style={{ background: s.colors?.hero ?? "#222" }}><span className="text-[26px] font-black" style={{ color: s.colors?.paper ?? "#fff" }}>Aa<span style={{ color: s.colors?.accent }}>.</span></span></div>
-      )}
+    <div role="button" tabIndex={0} onClick={onView} onKeyDown={(e) => e.key === "Enter" && onView()} title="View large and swipe" className="group relative aspect-[4/5] w-full cursor-zoom-in overflow-hidden bg-black">
+      {recolour && s.recolourable ? <FitFrame title={s.name} src={stylePreviewUrl(s.id, brand)} /> : <StyleCover style={s} className="h-full w-full" />}
+      <ExpandButton onClick={onView} />
     </div>
     <div className="flex items-center gap-1 px-2 py-1.5">
       <span className="min-w-0 flex-1 truncate text-[12px] font-medium">{s.name}</span>
@@ -78,6 +74,7 @@ const BrandPage: React.FC<{ id: string; onBack: () => void }> = ({ id, onBack })
   const [editing, setEditing] = useState(false);
   const [doc, setDoc] = useState("");
   const [newWith, setNewWith] = useState<{ media?: string[]; style?: string } | null>(null);
+  const [viewing, setViewing] = useState<CarouselStyleView | null>(null);
   const load = () => {
     void getBrand(id).then((d) => { setB(d); setDoc(d.doc); }).catch((e: Error) => toast.error("Brand", e.message));
     void listStyles(id).then((r) => setStyles(r.styles)).catch(() => undefined);
@@ -148,8 +145,8 @@ const BrandPage: React.FC<{ id: string; onBack: () => void }> = ({ id, onBack })
 
       <section className="flex flex-col gap-2">
         <h3 className="text-[13px] font-semibold">Carousel styles{hasColours ? ` in ${b.name}'s colours` : ""}</h3>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2">
-          {styles.filter((s) => s.kind !== "theme").map((s) => <StylePreview key={s.id} s={s} brand={id} recolour={hasColours && s.engine === "static"} onUse={() => setNewWith({ style: s.id })} />)}
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3">
+          {styles.filter((s) => s.kind !== "theme").map((s) => <StylePreview key={s.id} s={s} brand={id} recolour={hasColours && s.engine === "static"} onUse={() => setNewWith({ style: s.id })} onView={() => setViewing(s)} />)}
         </div>
       </section>
 
@@ -179,6 +176,7 @@ const BrandPage: React.FC<{ id: string; onBack: () => void }> = ({ id, onBack })
         <h3 className="flex items-center gap-1.5 text-[13px] font-semibold"><Sparkles size={14} /> {b.name} carousels</h3>
         <CarouselsView brand={id} compact />
       </section>
+      {viewing && <StyleViewer style={viewing} brand={id} onClose={() => setViewing(null)} onUse={() => { setNewWith({ style: viewing.id }); setViewing(null); }} />}
       {newWith && <NewCarouselDialog onClose={() => { setNewWith(null); load(); }} initialBrand={id} initialMedia={newWith.media} initialStyle={newWith.style} />}
     </div>
   );

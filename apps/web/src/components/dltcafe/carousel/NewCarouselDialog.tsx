@@ -2,13 +2,14 @@
 // the brand's own), topic, slide count, and any images/videos to build it around. The
 // engine makes the run folder; the agent then writes the slides from the brief.
 import React, { useEffect, useMemo, useState } from "react";
-import { ImagePlus, Loader2, X } from "lucide-react";
+import { ImagePlus, Loader2, Maximize2, X } from "lucide-react";
 import { ASPECT_SIZE, ventureName, type CarouselAspect } from "@openreel/carousel";
 import {
-  listBrands, listStyles, openCarousel, skillUrl, startCreate, stylePreviewUrl, waitForJob, type BrandSummary, type CarouselStyleView, type JobView,
+  listBrands, listStyles, openCarousel, startCreate, stylePreviewUrl, waitForJob, type BrandSummary, type CarouselStyleView, type JobView,
 } from "../../../services/dltcafe/carousel";
 import { toast } from "../../../stores/notification-store";
 import { MediaPicker } from "./MediaPicker";
+import { ExpandButton, FitSlide, StyleCover, StyleViewer } from "./StyleViewer";
 
 const Swatches: React.FC<{ colors?: Record<string, string> | Partial<Record<string, string>> }> = ({ colors }) => (
   <span className="flex gap-0.5">{Object.values(colors ?? {}).filter(Boolean).slice(0, 6).map((c, i) => <span key={i} className="h-3 w-3 rounded-sm border border-black/10" style={{ background: c }} />)}</span>
@@ -28,6 +29,7 @@ export const NewCarouselDialog: React.FC<{ onClose: () => void; initialBrand?: s
   const [picker, setPicker] = useState(false);
   const [job, setJob] = useState<JobView | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<CarouselStyleView | null>(null);
 
   useEffect(() => {
     void listBrands().then((r) => setBrands(r.brands)).catch((e: Error) => setErr(e.message));
@@ -69,12 +71,12 @@ export const NewCarouselDialog: React.FC<{ onClose: () => void; initialBrand?: s
   const running = job?.status === "running";
   return (
     <div className="fixed inset-0 z-[70] grid place-items-center bg-black/50 p-4" onClick={() => !running && onClose()}>
-      <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-border bg-bg-1 shadow-xl" onClick={(e) => e.stopPropagation()}>
+      <div className="flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-xl border border-border bg-bg-1 shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 border-b border-border px-4 py-3">
           <h3 className="flex-1 text-[15px] font-semibold">New carousel</h3>
           <button type="button" onClick={onClose} disabled={running} aria-label="Close" className="grid h-7 w-7 place-items-center rounded-md hover:bg-bg-2"><X size={15} /></button>
         </div>
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto p-4 md:grid-cols-[1fr_300px]">
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto p-4 md:grid-cols-[1fr_380px]">
           <div className="flex min-w-0 flex-col gap-4">
             <label className="flex flex-col gap-1 text-[12px] font-medium">Brand
               <select value={brand} onChange={(e) => setBrand(e.target.value)} className="h-8 rounded-md border border-border bg-bg px-2 text-[12px] font-normal">
@@ -86,12 +88,13 @@ export const NewCarouselDialog: React.FC<{ onClose: () => void; initialBrand?: s
             {groups.map((g) => (
               <div key={g.label} className="flex flex-col gap-1.5">
                 <div className="text-[11px] font-semibold uppercase tracking-wide text-fg-muted">{g.label}</div>
-                <div className="grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-2">
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2">
                   {g.list.map((s) => (
                     <button key={s.id} type="button" onClick={() => setStyle(s.id)} aria-pressed={style === s.id}
-                      className={`overflow-hidden rounded-lg border-2 text-left ${style === s.id ? "border-accent" : "border-border hover:border-accent/40"}`}>
-                      {s.example || s.preview ? <img src={skillUrl(s.example ?? s.preview)} alt="" className="aspect-[4/5] w-full object-cover" />
-                        : <div className="grid aspect-[4/5] w-full place-items-center" style={{ background: s.colors?.hero ?? "#222" }}><span className="text-[22px] font-black" style={{ color: s.colors?.paper ?? "#fff" }}>Aa<span style={{ color: s.colors?.accent }}>.</span></span></div>}
+                      onDoubleClick={() => setViewing(s)}
+                      className={`group relative overflow-hidden rounded-lg border-2 text-left ${style === s.id ? "border-accent" : "border-border hover:border-accent/40"}`}>
+                      <StyleCover style={s} className="w-full" />
+                      <ExpandButton onClick={() => setViewing(s)} />
                       <div className="flex items-center gap-1 px-1.5 py-1 text-[11px] font-medium"><span className="flex-1 truncate">{s.name}</span><Swatches colors={s.colors} /></div>
                     </button>
                   ))}
@@ -100,13 +103,13 @@ export const NewCarouselDialog: React.FC<{ onClose: () => void; initialBrand?: s
             ))}
           </div>
           <div className="flex flex-col gap-3">
-            {current?.engine === "static" && brand && brandInfo?.colorSource !== "none" && current.recolourable && (
+            {current && (
               <div className="overflow-hidden rounded-lg border border-border">
-                <div className="relative aspect-[4/5] w-full overflow-hidden bg-black">
-                  <iframe title="Recoloured preview" src={stylePreviewUrl(current.id, brand)} sandbox="allow-scripts" {...({ credentialless: "" } as Record<string, string>)}
-                    style={{ width: 1080, height: 1350, transform: "scale(0.2685)", transformOrigin: "0 0" }} className="pointer-events-none absolute left-0 top-0 border-0" />
-                </div>
-                <p className="px-2 py-1 text-[10px] text-fg-muted">{current.name} in {ventureName(brand)}'s colours</p>
+                <button type="button" onClick={() => setViewing(current)} className="group relative block aspect-[4/5] w-full overflow-hidden bg-black" title="View large and swipe">
+                  {current.engine === "static" ? <FitSlide title={current.name} src={stylePreviewUrl(current.id, brand || undefined)} /> : <StyleCover style={current} className="h-full w-full" />}
+                  <span className="absolute bottom-2 right-2 flex items-center gap-1 rounded-md bg-black/70 px-2 py-1 text-[11px] text-white"><Maximize2 size={12} />View large · swipe</span>
+                </button>
+                <p className="px-2 py-1 text-[10px] text-fg-muted">{current.name}{brand && current.engine === "static" && current.recolourable && brandInfo?.colorSource !== "none" ? ` in ${ventureName(brand)}'s colours` : ""}</p>
               </div>
             )}
             {current?.look && <p className="text-[11px] text-fg-2">{current.look}</p>}
@@ -147,6 +150,7 @@ export const NewCarouselDialog: React.FC<{ onClose: () => void; initialBrand?: s
         </div>
       </div>
       {picker && <MediaPicker brand={brand || undefined} onClose={() => setPicker(false)} onPick={(p) => { setPicker(false); setMedia((m) => (m.includes(p) ? m : [...m, p])); }} />}
+      {viewing && <StyleViewer style={viewing} brand={brand || undefined} onClose={() => setViewing(null)} onUse={() => { setStyle(viewing.id); setViewing(null); }} />}
     </div>
   );
 };

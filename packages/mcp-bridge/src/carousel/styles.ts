@@ -3,12 +3,13 @@
 // styles (<workspace>/styles/index.json, built from an inspiration board). A brand
 // with colours recolours the 7 (never redesigns them): role maps live next to the
 // engine in dltcafe-brand-roles.json.
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { liveThemeFromBrand, recolourCss, type StyleRoleMap } from "../../../carousel/src/brand";
 import { brandSheet } from "./brands";
-import { isFile, liveEngine, safeJoin, skillRoot, staticEngine, staticPython, workspaceDir, IMAGE_EXT, VIDEO_EXT } from "./config";
+import { isFile, liveEngine, livePython, safeJoin, skillRoot, staticEngine, staticPython, workspaceDir, IMAGE_EXT, VIDEO_EXT } from "./config";
 import { check, run } from "./jobs";
 
 export interface CarouselStyle {
@@ -115,16 +116,17 @@ export function brandCss(styleId: string, venture: string | undefined, overrides
 const previewCache = new Map<string, string>();
 
 /** A demo slide of a static style, recoloured in the brand's colours when it has any. */
-export async function stylePreviewHtml(styleId: string, venture?: string): Promise<string> {
+export async function stylePreviewHtml(styleId: string, venture?: string, index = 1): Promise<string> {
   if (!/^[a-z0-9-]+$/.test(styleId)) throw new Error("Bad style id");
+  const n = Math.min(Math.max(Math.round(index) || 1, 1), STATIC_DEMO_SLIDES);
   const css = brandCss(styleId, venture);
-  const key = `${styleId}|${css}`;
+  const key = `${styleId}|${n}|${css}`;
   const hit = previewCache.get(key);
   if (hit) return hit;
   const handle = venture ? brandSheet(venture).sheet.handle : undefined;
   const tmp = mkdtempSync(path.join(os.tmpdir(), "dltcafe-css-"));
   try {
-    const args = [path.join(staticEngine(), "scripts", "dltcafe_slide.py"), "html", "--style", styleId, ...(handle ? ["--handle", handle] : [])];
+    const args = [path.join(staticEngine(), "scripts", "dltcafe_slide.py"), "html", "--style", styleId, "--index", String(n), ...(handle ? ["--handle", handle] : [])];
     if (css) {
       writeFileSync(path.join(tmp, "brand.css"), css);
       args.push("--css", path.join(tmp, "brand.css"));
@@ -136,4 +138,58 @@ export async function stylePreviewHtml(styleId: string, venture?: string): Promi
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
+}
+
+/** Demo slides per static style (hook, chart, numbers, CTA), from dltcafe_slide.py html --style --index. */
+export const STATIC_DEMO_SLIDES = 4;
+
+const liveBuilds = new Map<string, Promise<string>>();
+
+function demoCacheRoot(): string {
+  return path.join(os.homedir(), ".openreel", "carousel-cache");
+}
+
+/**
+ * A live style's template slides, built once per theme colours into ~/.openreel/carousel-cache and
+ * reused: returns the build folder (slides/<name>/index.html, self-contained) and the slide names.
+ */
+export async function liveStyleDemo(styleId: string, venture?: string): Promise<{ dir: string; slides: string[] }> {
+  if (!styleId.startsWith("live:")) throw new Error("Not a live style");
+  const style = listCarouselStyles(venture).styles.find((s) => s.id === styleId);
+  if (!style) throw new Error(`Unknown style ${styleId}`);
+  const theme = styleId.slice(5);
+  const builtin = style.kind === "theme";
+  const hash = createHash("sha1").update(JSON.stringify(style.colors ?? {})).digest("hex").slice(0, 10);
+  const dir = path.join(demoCacheRoot(), `live-${theme.replace(/[^a-z0-9-]/gi, "")}-${hash}`);
+  const names = (): string[] => {
+    try {
+      return readdirSync(path.join(dir, "slides")).filter((n) => isFile(path.join(dir, "slides", n, "index.html"))).sort();
+    } catch {
+      return [];
+    }
+  };
+  if (names().length) return { dir, slides: names() };
+  let job = liveBuilds.get(dir);
+  if (!job) {
+    job = (async () => {
+      mkdirSync(demoCacheRoot(), { recursive: true });
+      const handle = venture ? brandSheet(venture).sheet.handle : undefined;
+      check(
+        await run(livePython(), [path.join(liveEngine(), "scripts", "new_carousel.py"), dir, "--mode", "motion", "--theme", builtin ? theme : "cobalt", "--title", style.name, "--handle", (handle ?? "yourbrand").replace(/^@/, ""), "--caption", "", "--force"], { timeoutMs: 120_000 }),
+        "Live style preview",
+      );
+      if (!builtin && style.colors) writeFileSync(path.join(dir, "theme.json"), JSON.stringify({ name: theme, about: style.name, colors: style.colors }, null, 2));
+      check(await run(livePython(), [path.join(dir, "build.py")], { cwd: dir, timeoutMs: 180_000 }), "Live style preview build");
+      return dir;
+    })().finally(() => liveBuilds.delete(dir));
+    liveBuilds.set(dir, job);
+  }
+  await job;
+  return { dir, slides: names() };
+}
+
+/** A file of a built live style demo (slides/<name>/…). */
+export function liveDemoFile(dir: string, rel: string): string | null {
+  const full = safeJoin(path.join(dir, "slides"), rel);
+  return full && existsSync(full) && isFile(full) ? full : null;
 }

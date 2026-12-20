@@ -30,7 +30,7 @@ import {
   undo,
   carouselWarnings,
 } from "./runs";
-import { listCarouselStyles, skillFile, stylePreviewHtml } from "./styles";
+import { listCarouselStyles, skillFile, stylePreviewHtml, liveDemoFile, liveStyleDemo, STATIC_DEMO_SLIDES } from "./styles";
 
 export type ApiReply =
   | { readonly status: number; readonly json: unknown }
@@ -89,7 +89,23 @@ export async function handleCarouselApi(method: string, rel: string, query: URLS
       const brand = query.get("brand") ?? undefined;
       if (brand && !isVenture(brand)) return bad(404, "Unknown brand");
       if (!a) return ok(listCarouselStyles(brand));
-      if (b === "preview.html") return { status: 200, html: await stylePreviewHtml(a, brand) };
+      if (b === "preview.html") return { status: 200, html: await stylePreviewHtml(a, brand, Number(query.get("index") ?? 1)) };
+      // Big swipeable preview: static styles -> numbered demo slides; live styles -> the template slides, built and cached.
+      const sid = decodeURIComponent(a);
+      if (b === "demo") {
+        if (sid.startsWith("live:")) {
+          const d = await liveStyleDemo(sid, brand);
+          return ok({ engine: "live", slides: d.slides.map((n) => ({ name: n, path: `styles/${encodeURIComponent(sid)}/live/${brand ?? "_"}/${n}/index.html` })) });
+        }
+        return ok({ engine: "static", slides: Array.from({ length: STATIC_DEMO_SLIDES }, (_, i) => ({ name: String(i + 1), path: `styles/${encodeURIComponent(sid)}/preview.html?index=${i + 1}${brand ? `&brand=${brand}` : ""}` })) });
+      }
+      if (b === "live" && sid.startsWith("live:")) {
+        const v = parts[3] && parts[3] !== "_" ? parts[3] : undefined;
+        if (v && !isVenture(v)) return bad(404, "Unknown brand");
+        const d = await liveStyleDemo(sid, v);
+        const f = liveDemoFile(d.dir, parts.slice(4).join("/"));
+        return f ? { status: 200, file: f } : bad(404, "Not found");
+      }
       return bad(404, "Not found");
     }
     if (head === "skill" && method === "GET") {
