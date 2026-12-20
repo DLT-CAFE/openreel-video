@@ -96,41 +96,41 @@ function chroma(r: number, g: number, b: number): [number, number] {
   return [(b - y) * 0.564, (r - y) * 0.713];
 }
 
-/** Key RGBA pixels in place. Values 0..255. */
+/** Key RGBA pixels in place. Values 0..255. Allocation-free inner loop (runs per preview frame). */
 export function chromaKeyPixels(data: Uint8ClampedArray, s: ChromaKeySettings): void {
   if (!s.enabled) return;
   const k = s.keyColor;
   const [kcb, kcr] = chroma(k.r, k.g, k.b);
   const kMag = Math.hypot(kcb, kcr) || 1e-3;
-  const lo = Math.max(0, s.tolerance - s.edgeSoftness);
-  const hi = s.tolerance + s.edgeSoftness + 1e-4;
+  // Work in 0..255 units and compare squared distances (no sqrt / divide per pixel).
+  const kcb255 = kcb * 255, kcr255 = kcr * 255, kMag255 = kMag * 255;
+  const lo = Math.max(0, s.tolerance - s.edgeSoftness) * kMag255;
+  const hi = (s.tolerance + s.edgeSoftness) * kMag255 + 1e-3;
+  const lo2 = lo * lo, hi2 = hi * hi, span = hi - lo;
   const spill = Math.max(0, Math.min(1, s.spillSuppression));
-  // Which channel is the key's dominant one (green screens: g; blue screens: b).
   const dom = k.g >= k.r && k.g >= k.b ? 1 : k.b >= k.r ? 2 : 0;
-  const inv = 1 / 255;
+  const o1 = dom === 0 ? 1 : 0, o2 = dom === 2 ? 1 : 2;
   for (let i = 0; i < data.length; i += 4) {
     const a0 = data[i + 3];
     if (a0 === 0) continue;
-    const r = data[i] * inv, g = data[i + 1] * inv, b = data[i + 2] * inv;
-    const [cb, cr] = chroma(r, g, b);
-    const d = Math.hypot(cb - kcb, cr - kcr) / kMag;
-    let alpha = 1;
-    if (d <= lo) alpha = 0;
-    else if (d < hi) {
-      const t = (d - lo) / (hi - lo);
-      alpha = t * t * (3 - 2 * t);
-    }
-    if (alpha === 0) {
+    const r = data[i], g = data[i + 1], b = data[i + 2];
+    const y = 0.299 * r + 0.587 * g + 0.114 * b;
+    const dcb = (b - y) * 0.564 - kcb255;
+    const dcr = (r - y) * 0.713 - kcr255;
+    const d2 = dcb * dcb + dcr * dcr;
+    if (d2 <= lo2) {
       data[i + 3] = 0;
       continue;
     }
     if (spill > 0) {
-      // Despill: pull the dominant channel down toward the other two.
-      const c = [data[i], data[i + 1], data[i + 2]];
-      const others = dom === 1 ? Math.max(c[0], c[2]) : dom === 2 ? Math.max(c[0], c[1]) : Math.max(c[1], c[2]);
-      if (c[dom] > others) data[i + dom] = Math.round(c[dom] - (c[dom] - others) * spill);
+      const c = data[i + dom];
+      const others = data[i + o1] > data[i + o2] ? data[i + o1] : data[i + o2];
+      if (c > others) data[i + dom] = c - (c - others) * spill;
     }
-    data[i + 3] = Math.round(a0 * alpha);
+    if (d2 < hi2) {
+      const t = (Math.sqrt(d2) - lo) / span;
+      data[i + 3] = a0 * t * t * (3 - 2 * t);
+    }
   }
 }
 

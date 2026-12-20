@@ -10,6 +10,8 @@ import {
   Undo2,
   Redo2,
   Layers,
+  Film,
+  Image as ImageIcon,
   Maximize2,
   Minimize2,
   Music,
@@ -897,11 +899,23 @@ export const Timeline: React.FC = () => {
   const visualOrderTracks = useMemo(() => tracks, [tracks]);
   const addTrackItems: DropdownMenuOption[] = useMemo(
     () => [
-      {
-        label: "Track",
-        icon: <Layers size={16} className="text-foreground" aria-hidden />,
-        onClick: () => addTrack("video", undefined, { mode: "standard" }),
-      },
+      // DLT Cafe: pick the kind of track. Tracks stay "standard" (any clip can go on any track);
+      // the type sets the track's name, icon and what a drop on it is meant for.
+      ...(
+        [
+          ["video", "Video track", "Video", <Film size={16} className="text-clip-video" aria-hidden />],
+          ["image", "Image track", "Image", <ImageIcon size={16} className="text-clip-video" aria-hidden />],
+          ["audio", "Audio track", "Audio", <Music size={16} className="text-clip-audio" aria-hidden />],
+          ["text", "Text & graphics track", "Text", <Type size={16} className="text-clip-text" aria-hidden />],
+        ] as const
+      ).map(([type, label, baseName, icon]) => ({
+        label,
+        icon,
+        onClick: () => {
+          const count = useProjectStore.getState().project.timeline.tracks.filter((t) => t.type === type && !t.role).length;
+          void addTrack(type, undefined, { mode: "standard", name: `${baseName} ${count + 1}` });
+        },
+      })),
       {
         label: "Dialogue",
         icon: <Music size={16} className="text-clip-audio" aria-hidden />,
@@ -1507,16 +1521,22 @@ export const Timeline: React.FC = () => {
                   </div>
                 );
               })}
-              <button
-                type="button"
-                onClick={() =>
-                  addTrack("video", undefined, { mode: "standard" })
-                }
-                className="mx-3 my-1 h-7 flex items-center justify-center gap-1.5 rounded-[7px] border border-dashed border-border-strong text-fg-muted hover:text-fg-2 hover:border-fg-3 transition-colors"
-                aria-label="Add track"
-              >
-                <Plus size={16} aria-hidden />
-              </button>
+              <div className="mx-3 my-1 [&>*]:w-full [&_button]:w-full">
+                <DropdownMenu
+                  items={addTrackItems}
+                  placement="above"
+                  menuWidth={192}
+                  button={{
+                    label: "Add track",
+                    isIconOnly: true,
+                    size: "sm",
+                    variant: "ghost",
+                    icon: <Plus size={16} aria-hidden />,
+                    className:
+                      "h-7 w-full justify-center rounded-[7px] border border-dashed border-border-strong text-fg-muted hover:text-fg-2 hover:border-fg-3",
+                  }}
+                />
+              </div>
               <div
                 aria-hidden="true"
                 style={{ height: TIMELINE_SCROLLBAR_SIZE }}

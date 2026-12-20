@@ -25,8 +25,18 @@ import {
   Proportions,
   Magnet,
   Repeat,
+  Ruler,
+  Check,
 } from "@/icons/lucide-compat";
 import { ToolcraftButton as Button } from "@openreel/ui";
+import { ToolcraftDropdownMenu as DropdownMenu } from "@openreel/ui";
+import {
+  PreviewRulers,
+  SafeAreaOverlay,
+  SAFE_AREA_TEMPLATES,
+  useGuidePrefs,
+  type SafeAreaTemplate,
+} from "../dltcafe/preview/SafeAreaOverlay"; // DLT Cafe
 import { ToolcraftIconButton as IconButton } from "@openreel/ui";
 import { ToolcraftText as Text } from "@openreel/ui";
 import { useProjectStore } from "../../stores/project-store";
@@ -1005,7 +1015,7 @@ export const Preview: React.FC = () => {
   const [showQualityMenu, setShowQualityMenu] = useState(false);
   const [showAspectMenu, setShowAspectMenu] = useState(false);
   const [showCompositionGrid, setShowCompositionGrid] = useState(false);
-  const [showSafeMargins, setShowSafeMargins] = useState(false);
+  const guidePrefs = useGuidePrefs(); // DLT Cafe: social safe zones + rulers
   const [canvasSnappingEnabled, setCanvasSnappingEnabled] = useState(true);
 
   const ZOOM_OPTIONS = [
@@ -7764,17 +7774,15 @@ export const Preview: React.FC = () => {
             </div>
           ) : null}
 
-          {showSafeMargins && !cropMode ? (
-            <div
-              aria-label="Title and action safe margins"
-              className="pointer-events-none absolute inset-0 z-20"
-            >
-              <span className="absolute inset-[5%] border border-dashed border-white/60 shadow-[0_0_1px_rgba(0,0,0,0.9)]" />
-              <span className="absolute inset-[10%] border border-white/75 shadow-[0_0_1px_rgba(0,0,0,0.9)]" />
-              <span className="absolute left-[10%] top-[10%] rounded-br bg-black/55 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-white/80">
-                Title safe
-              </span>
-            </div>
+          {!cropMode ? (
+            <SafeAreaOverlay
+              template={guidePrefs.template}
+              width={project.settings.width}
+              height={project.settings.height}
+            />
+          ) : null}
+          {guidePrefs.rulers && !cropMode ? (
+            <PreviewRulers width={project.settings.width} height={project.settings.height} />
           ) : null}
 
           {canvasSnapGuides.x !== null && !cropMode ? (
@@ -8364,15 +8372,40 @@ export const Preview: React.FC = () => {
                 : "bg-bg-2 text-fg-2 hover:text-fg hover:bg-bg-3"
             }`}
           />
+          <DropdownMenu
+            placement="above"
+            menuWidth={220}
+            items={[
+              ...(["off", ...Object.keys(SAFE_AREA_TEMPLATES)] as SafeAreaTemplate[]).map((t) => ({
+                label: t === "off" ? "No safe zone" : SAFE_AREA_TEMPLATES[t as Exclude<SafeAreaTemplate, "off">].label,
+                description: t === "off" ? undefined : SAFE_AREA_TEMPLATES[t as Exclude<SafeAreaTemplate, "off">].note,
+                endContent: guidePrefs.template === t ? <Check size={14} aria-hidden /> : undefined,
+                onClick: () => guidePrefs.setTemplate(t),
+              })),
+            ]}
+            button={{
+              label: "Safe zones and social guides",
+              isIconOnly: true,
+              icon: <Proportions size={16} />,
+              variant: "ghost",
+              size: "sm",
+              "aria-pressed": guidePrefs.template !== "off",
+              className: `w-[34px] h-[34px] grid place-items-center rounded-[7px] transition-colors ${
+                guidePrefs.template !== "off"
+                  ? "bg-accent-soft text-accent"
+                  : "bg-bg-2 text-fg-2 hover:text-fg hover:bg-bg-3"
+              }`,
+            }}
+          />
           <IconButton
-            label="Title and action safe margins"
-            icon={<Proportions size={16} />}
+            label="Rulers"
+            icon={<Ruler size={16} />}
             variant="ghost"
             size="sm"
-            aria-pressed={showSafeMargins}
-            onClick={() => setShowSafeMargins((visible) => !visible)}
+            aria-pressed={guidePrefs.rulers}
+            onClick={() => guidePrefs.setRulers(!guidePrefs.rulers)}
             className={`w-[34px] h-[34px] grid place-items-center rounded-[7px] transition-colors ${
-              showSafeMargins
+              guidePrefs.rulers
                 ? "bg-accent-soft text-accent"
                 : "bg-bg-2 text-fg-2 hover:text-fg hover:bg-bg-3"
             }`}
