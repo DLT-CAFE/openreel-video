@@ -37,11 +37,18 @@ export function ChatMessage({
           </div>
         )}
         {message.toolCalls.length > 0 && (
-          <div className="space-y-1">
+          <details className="space-y-1">
+            <summary className="cursor-pointer select-none rounded py-1 text-[12px] text-fg-muted hover:text-fg">
+              AI activity ({message.toolCalls.length})
+              {message.toolCalls.some((call) => call.status === "running" || call.status === "retrying") && " · Working…"}
+              {message.toolCalls.some((call) => call.status === "error") && (
+                <span className="text-status-error"> · Failed step</span>
+              )}
+            </summary>
             {message.toolCalls.map((call) => (
               <ToolCallCard key={call.id} call={call} />
             ))}
-          </div>
+          </details>
         )}
         {!isUser && message.notice && (
           <div className="rounded-md border border-border bg-bg-2/70 px-2.5 py-2 text-[11px] leading-relaxed text-fg-2">

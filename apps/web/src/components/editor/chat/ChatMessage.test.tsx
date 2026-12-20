@@ -54,6 +54,26 @@ describe("ChatMessage", () => {
     expect(container.querySelector("script")).toBeNull();
   });
 
+  it("collapses all tool calls together while keeping the reply visible", () => {
+    const message = assistantMessage("Updated the clip.");
+    const { rerender } = render(<ChatMessage message={message} />);
+    expect(screen.queryByText(/AI activity/)).toBeNull();
+
+    message.toolCalls.push(
+      { id: "1", name: "list_clips", args: {}, status: "done" },
+      { id: "2", name: "edit_clip", args: {}, status: "running" },
+    );
+    rerender(<ChatMessage message={message} pending />);
+    const summary = screen.getByText("AI activity (2) · Working…");
+    expect(screen.getByText("Updated the clip.")).toBeVisible();
+    expect(screen.getByText("list_clips")).not.toBeVisible();
+    fireEvent.click(summary);
+    expect(screen.getByText("list_clips")).toBeVisible();
+    expect(screen.getByText("edit_clip")).toBeVisible();
+    fireEvent.click(summary);
+    expect(screen.getByText("edit_clip")).not.toBeVisible();
+  });
+
   it("copies fenced code blocks", async () => {
     render(<ChatMessage message={assistantMessage("```json\n{\"ok\":true}\n```")} />);
 
