@@ -11,7 +11,13 @@ import type {
 export type JobKind =
   | "exportVideo"
   | "exportAudio"
-  | "exportFrame";
+  | "exportFrame"
+  // DLT Cafe: export status/cancel, rendered timeline frames, eyedropper
+  | "exportStatus"
+  | "cancelExport"
+  | "renderTimelineFrame"
+  | "contactSheet"
+  | "sampleClipColor";
 
 export interface JobResult {
   readonly ok: boolean;

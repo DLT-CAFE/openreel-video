@@ -27,6 +27,7 @@ import { applyWindowControl, windowIsMaximized } from "./window-controls";
 import { installApplicationMenu, sendMenuAction } from "./app-menu";
 import { getWebPairing, installCommandLineTool, rotateWebPairing } from "./dltcafe-pairing"; // DLT Cafe
 import { installAgentIpc } from "./dltcafe-agents"; // DLT Cafe
+import { installExportIpc } from "./dltcafe-export"; // DLT Cafe
 import { attachUnsavedGuard, markQuitting } from "./lifecycle";
 import { initAutoUpdater } from "./updater";
 import { initCrashReporter, reportError } from "./crash-reporter";
@@ -158,6 +159,7 @@ app.whenReady().then(() => {
   handle("dltcafe:pairing:rotate", z.undefined(), () => rotateWebPairing());
   handle("dltcafe:cli:install", z.undefined(), () => installCommandLineTool());
   installAgentIpc(); // DLT Cafe: Claude Code / Codex chat agents
+  installExportIpc(); // DLT Cafe: agent exports to a named folder
   handle(CHANNELS.fsShowSaveDialog, saveDialogArgsSchema, showSaveDialog);
   handle(CHANNELS.fsShowOpenDialog, openDialogArgsSchema, showOpenDialog);
   handle(CHANNELS.fsReadFile, readFileArgsSchema, readTextFile);

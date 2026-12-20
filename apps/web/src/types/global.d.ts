@@ -267,6 +267,8 @@ declare global {
         getWebPairing?(): Promise<OpenReelWebPairing>;
         rotateWebPairing?(): Promise<OpenReelWebPairing | null>;
         installCommandLineTool?(): Promise<{ ok: boolean; message: string; path: string }>;
+        exportPath?(args: { outputPath?: string; projectName: string; ext: string; suffix?: string }): Promise<string>;
+        exportStat?(path: string): Promise<{ bytes: number }>;
         agents?: {
           api(method: "GET" | "POST", rel: string, body?: unknown): Promise<unknown>;
           subscribe(runId: string, cb: (event: unknown) => void): () => void;

@@ -15,6 +15,7 @@ export * from "./frame-interpolation";
 export * from "./stabilization";
 export * from "./keyframe-engine";
 export * from "./chroma-key-engine";
+export * from "./chroma-key-cpu";
 export * from "./motion-tracking-engine";
 export * from "./playback-engine";
 export * from "./types";

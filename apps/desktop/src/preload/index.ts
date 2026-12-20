@@ -13,6 +13,9 @@ contextBridge.exposeInMainWorld("openreel", {
     getWebPairing: () => ipcRenderer.invoke("dltcafe:pairing:get"),
     rotateWebPairing: () => ipcRenderer.invoke("dltcafe:pairing:rotate"),
     installCommandLineTool: () => ipcRenderer.invoke("dltcafe:cli:install"),
+    // Agent exports: pick/check the destination (inside home, folder created, never overwrites).
+    exportPath: (args: { outputPath?: string; projectName: string; ext: string; suffix?: string }) => ipcRenderer.invoke("dltcafe:export:path", args),
+    exportStat: (p: string) => ipcRenderer.invoke("dltcafe:export:stat", { path: p }),
     // Claude Code / Codex chat agents (the CLI runs in the main process).
     agents: {
       api: (method: "GET" | "POST", rel: string, body?: unknown) => ipcRenderer.invoke("dltcafe:agents:api", { method, rel, body }),

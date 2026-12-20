@@ -2658,7 +2658,21 @@ export class VideoEngine {
     return effects;
   }
 
+  /** The clip's effects at this time, with its chroma key (clip.chromaKey) applied first. */
   private getAnimatedEffects(clip: Clip, localTime: number): Effect[] {
+    const effects = this.getAnimatedEffectsRaw(clip, localTime);
+    const key = clip.chromaKey;
+    if (!key?.enabled) return effects;
+    const keyEffect = {
+      id: `chroma-key-${clip.id}`,
+      type: "chromaKey",
+      enabled: true,
+      params: { keyColor: key.keyColor, tolerance: key.tolerance, edgeSoftness: key.edgeSoftness, spillSuppression: key.spillSuppression },
+    } as unknown as Effect;
+    return [keyEffect, ...effects.filter((e) => e.type !== "chromaKey")];
+  }
+
+  private getAnimatedEffectsRaw(clip: Clip, localTime: number): Effect[] {
     const keyframes = clip.keyframes || [];
     const baseEffects = clip.effects || [];
 

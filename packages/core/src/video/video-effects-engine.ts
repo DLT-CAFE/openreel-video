@@ -1,3 +1,4 @@
+import { chromaKeyPixels, parseKeyColor } from "./chroma-key-cpu";
 import type { Effect } from "../types/timeline";
 import {
   RendererFactory,
@@ -1283,14 +1284,13 @@ export class VideoEffectsEngine {
         const keyColor = params.keyColor as
           | { r: number; g: number; b: number }
           | undefined;
-        const tolerance = readEffectNumber(params.tolerance, 0.3);
-        const softness = readEffectNumber(params.edgeSoftness, 0.1);
-        this.applyChromaKey(
-          data,
-          keyColor || { r: 0, g: 1, b: 0 },
-          tolerance,
-          softness,
-        );
+        chromaKeyPixels(data, {
+          enabled: true,
+          keyColor: parseKeyColor(keyColor) ?? { r: 0, g: 1, b: 0 },
+          tolerance: readEffectNumber(params.tolerance, 0.4),
+          edgeSoftness: readEffectNumber(params.edgeSoftness, 0.1),
+          spillSuppression: readEffectNumber(params.spillSuppression, 0.5),
+        });
         break;
       }
       // Color grading filters
@@ -1416,33 +1416,6 @@ export class VideoEffectsEngine {
       data[i] = Math.max(0, Math.min(255, data[i] + noise));
       data[i + 1] = Math.max(0, Math.min(255, data[i + 1] + noise));
       data[i + 2] = Math.max(0, Math.min(255, data[i + 2] + noise));
-    }
-  }
-
-  private applyChromaKey(
-    data: Uint8ClampedArray,
-    keyColor: { r: number; g: number; b: number },
-    tolerance: number,
-    softness: number,
-  ): void {
-    const keyR = keyColor.r * 255;
-    const keyG = keyColor.g * 255;
-    const keyB = keyColor.b * 255;
-    const tolDist = tolerance * 441.67; // sqrt(255^2 * 3)
-    const softDist = softness * 441.67;
-
-    for (let i = 0; i < data.length; i += 4) {
-      const dr = data[i] - keyR;
-      const dg = data[i + 1] - keyG;
-      const db = data[i + 2] - keyB;
-      const dist = Math.sqrt(dr * dr + dg * dg + db * db);
-
-      const alpha = this.smoothstep(
-        tolDist - softDist,
-        tolDist + softDist,
-        dist,
-      );
-      data[i + 3] = Math.round(data[i + 3] * alpha);
     }
   }
 

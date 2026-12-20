@@ -18,9 +18,17 @@ export function getVideoExportValidationError(settings: VideoExportSettings, dur
 }
 
 /** Check the originals, even when preview playback uses a proxy. */
+function isMotionInstanceClip(clip: { mediaId: string; metadata?: Record<string, unknown> }): boolean {
+  return typeof clip.metadata?.motionInstanceId === "string" || clip.mediaId.startsWith("motion-motion-instance-");
+}
+
 export function getMissingExportMedia(project: Project, range?: VideoExportSettings["range"]): string[] {
   const referenced = new Set(project.timeline.tracks.flatMap((track) => track.clips
     .filter((clip) => !range || (clip.startTime < range.endTime && clip.startTime + clip.duration > range.startTime))
+    // Motion instance clips (mediaId "motion-<instance>") are drawn from their composition, not
+    // from the media library, so they never need relinking. Orphans whose instance was removed
+    // render nothing and are skipped too.
+    .filter((clip) => !isMotionInstanceClip(clip))
     .map((clip) => clip.mediaId)));
   return [...referenced].flatMap((id) => {
     const item = project.mediaLibrary.items.find((candidate) => candidate.id === id);

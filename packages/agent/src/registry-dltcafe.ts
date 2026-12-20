@@ -5,6 +5,7 @@
 // evaluation cycle (registry.ts imports this file before its helpers exist).
 import type { RegisteredTool } from "./registry";
 import { CAROUSEL_TOOLS } from "./registry-dltcafe-carousel";
+import { RENDER_TOOLS } from "./registry-dltcafe-render";
 import type { JSONSchema, ToolResult } from "./types";
 import type { Project } from "@openreel/core/types/project";
 import {
@@ -548,3 +549,6 @@ DLTCAFE_TOOLS.push({
 
 // DLT Cafe: carousels and brands (registry-dltcafe-carousel.ts).
 DLTCAFE_TOOLS.push(...CAROUSEL_TOOLS);
+
+// Render/export/keying tools (registry-dltcafe-render.ts); they replace the upstream tools of the same name.
+DLTCAFE_TOOLS.push(...RENDER_TOOLS);

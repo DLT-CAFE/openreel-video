@@ -181,7 +181,11 @@ const applyPreviewAdjustmentLayers = async (
   return applied;
 };
 
+const clipHasChromaKey = (clipId: string): boolean =>
+  Boolean(useProjectStore.getState().getClip(clipId)?.chromaKey?.enabled);
+
 const clipNeedsFrameProcessing = (clipId: string): boolean => {
+  if (clipHasChromaKey(clipId)) return true;
   const bgEngine = getBackgroundRemovalEngine();
   if (bgEngine?.isInitialized() && bgEngine.getSettings(clipId).enabled) {
     return true;
@@ -200,6 +204,7 @@ const clipNeedsFrameProcessing = (clipId: string): boolean => {
 };
 
 const clipCssFilterOnly = (clipId: string): string | null => {
+  if (clipHasChromaKey(clipId)) return null;
   const bgEngine = getBackgroundRemovalEngine();
   if (bgEngine?.isInitialized() && bgEngine.getSettings(clipId).enabled) {
     return null;
@@ -2681,6 +2686,13 @@ export const Preview: React.FC = () => {
       let hasRenderedFrame = false;
       let shouldClearCanvas = true;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+      // DLT Cafe: the project background shows under everything for the whole timeline,
+      // also where no video clip plays (text-only stretches, end cards).
+      if (canvasFillModeRef.current === "color" && canvasFillColorRef.current) {
+        fillPreviewBackground(ctx, time, canvas.width, canvas.height);
+        shouldClearCanvas = false;
+        hasRenderedFrame = true;
+      }
 
       const activeShapeClips = getActiveShapeClips(allShapeClips, time);
       const activeTextClips = getActiveTextClips(allTextClips, time);
@@ -3289,11 +3301,14 @@ export const Preview: React.FC = () => {
         ),
       );
 
-      ctx.fillStyle = hasVideoContent
-        ? isDark
-          ? "#18181b"
-          : "#f4f4f5"
-        : emptyBg;
+      ctx.fillStyle =
+        canvasFillModeRef.current === "color" && canvasFillColorRef.current
+          ? canvasFillColorRef.current
+          : hasVideoContent
+            ? isDark
+              ? "#18181b"
+              : "#f4f4f5"
+            : emptyBg;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       let hasRenderedContent = false;
@@ -4242,40 +4257,47 @@ export const Preview: React.FC = () => {
         const sortedImageClips = [...imageClips].sort(
           (a, b) => b.trackIndex - a.trackIndex,
         );
-        for (const { clip: imgClip } of sortedImageClips) {
-          if (
-            currentPlayhead >= imgClip.startTime &&
-            currentPlayhead < imgClip.startTime + imgClip.duration
-          ) {
-            const bitmap = imageBitmapCache.get(imgClip.id);
-            if (bitmap) {
-              const latestImgClip = (() => {
-                for (const track of timelineTracksRef.current) {
-                  const found = track.clips.find((c) => c.id === imgClip.id);
-                  if (found) return found;
-                }
-                return imgClip;
-              })();
-              const imgClipLocalTime = currentPlayhead - imgClip.startTime;
-              const imgTransform = scaleTransformPositionForPreview(
-                getAnimatedTransform(
-                  (latestImgClip.transform as ClipTransform) ||
-                    DEFAULT_TRANSFORM,
-                  latestImgClip.keyframes,
-                  imgClipLocalTime,
-                ),
-                previewRes.scale,
-              );
-              drawFrameWithTransform(
-                ctx,
-                bitmap,
-                imgTransform,
-                canvas.width,
-                canvas.height,
-              );
+        const videoTrackIndex = timelineTracksRef.current.findIndex((track) =>
+          track.clips.some((candidate) => candidate.id === clip.id),
+        );
+        const drawImages = (foreground: boolean) => {
+          for (const { clip: imgClip, trackIndex } of sortedImageClips) {
+            if ((trackIndex < videoTrackIndex) !== foreground) continue;
+            if (
+              currentPlayhead >= imgClip.startTime &&
+              currentPlayhead < imgClip.startTime + imgClip.duration
+            ) {
+              const bitmap = imageBitmapCache.get(imgClip.id);
+              if (bitmap) {
+                const latestImgClip = (() => {
+                  for (const track of timelineTracksRef.current) {
+                    const found = track.clips.find((c) => c.id === imgClip.id);
+                    if (found) return found;
+                  }
+                  return imgClip;
+                })();
+                const imgClipLocalTime = currentPlayhead - imgClip.startTime;
+                const imgTransform = scaleTransformPositionForPreview(
+                  getAnimatedTransform(
+                    (latestImgClip.transform as ClipTransform) ||
+                      DEFAULT_TRANSFORM,
+                    latestImgClip.keyframes,
+                    imgClipLocalTime,
+                  ),
+                  previewRes.scale,
+                );
+                drawFrameWithTransform(
+                  ctx,
+                  bitmap,
+                  imgTransform,
+                  canvas.width,
+                  canvas.height,
+                );
+              }
             }
           }
-        }
+        };
+        drawImages(false);
 
         const allShapeClipsData = allShapeClipsRef.current;
         const activeShapeClips = getActiveShapeClips(
@@ -4342,6 +4364,7 @@ export const Preview: React.FC = () => {
         if (videoFrame !== video && videoFrame instanceof ImageBitmap) {
           videoFrame.close();
         }
+        drawImages(true);
         const subjectFrame = hasBehindSubjectText(activeTextClips)
           ? await captureSubjectFrame(ctx, canvas.width, canvas.height)
           : null;

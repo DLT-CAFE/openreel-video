@@ -21,6 +21,8 @@ import * as THREE from "three";
 
 type GraphicClipUnion = ShapeClip | SVGClip | StickerClip;
 import { getEffectsBridge } from "../../../bridges/effects-bridge";
+import { useProjectStore } from "../../../stores/project-store";
+import { chromaKeyBitmap } from "@openreel/core";
 import { getTransitionBridge } from "../../../bridges/transition-bridge";
 import type { ClipTransform } from "./types";
 import { DEFAULT_TRANSFORM } from "./types";
@@ -1773,6 +1775,14 @@ export const applyEffectsToFrame = async (
   try {
     let processedFrame = frame;
 
+    // Chroma key (clip.chromaKey): the same keyer export uses, so preview = export.
+    const keyClip = useProjectStore.getState().getClip(clipId);
+    if (keyClip?.chromaKey?.enabled) {
+      try {
+        processedFrame = await chromaKeyBitmap(processedFrame, keyClip.chromaKey);
+      } catch {}
+    }
+
     const bgEngine = getBackgroundRemovalEngine();
     if (bgEngine && bgEngine.isInitialized()) {
       const settings = bgEngine.getSettings(clipId);
@@ -1851,6 +1861,8 @@ export const applyEffectsToFrameCanvas = async (
   clipId: string,
   frame: ImageBitmap,
 ): Promise<OffscreenCanvas | null> => {
+  // Keyed clips take the bitmap path (applyEffectsToFrame), which runs the chroma key.
+  if (useProjectStore.getState().getClip(clipId)?.chromaKey?.enabled) return null;
   const bgEngine = getBackgroundRemovalEngine();
   if (
     bgEngine &&
