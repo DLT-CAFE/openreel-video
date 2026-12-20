@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ToolcraftButton as Button } from "@openreel/ui";
 import { ToolcraftIconButton as IconButton } from "@openreel/ui";
 import { ToolcraftText as Text } from "@openreel/ui";
-import { Bot, X, Undo2, Plus, History, Sparkles, Settings } from "@/icons/lucide-compat";
+import { Bot, X, Undo2, Plus, History, Sparkles, Settings, Braces } from "@/icons/lucide-compat";
 import { useChatStore } from "../../../stores/chat-store";
 import { useProjectStore } from "../../../stores/project-store";
 import { useSettingsStore } from "../../../stores/settings-store";
@@ -92,6 +92,7 @@ export function ChatPanel({
   const busy = status === "running" || status === "awaiting_confirm";
   const scrollRef = useRef<HTMLDivElement>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [jsonOpen, setJsonOpen] = useState(false); // DLT Cafe: edit JSON panel behind a header icon
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -118,6 +119,15 @@ export function ChatPanel({
           </span>
         )}
         <div className="ml-auto flex items-center gap-1">
+          <IconButton
+            label="Edit JSON & reusable presets"
+            icon={<Braces size={14} aria-hidden />}
+            size="sm"
+            variant={jsonOpen ? "secondary" : "ghost"}
+            onClick={() => setJsonOpen((open) => !open)}
+            aria-pressed={jsonOpen}
+            className="grid h-7 w-7 place-items-center rounded-md text-fg-2 transition-colors hover:bg-hover hover:text-fg"
+          />
           <IconButton
             label="AI settings"
             icon={<Settings size={14} aria-hidden />}
@@ -171,9 +181,11 @@ export function ChatPanel({
           )}
         </div>
       </header>
-      <div className="max-h-[40%] shrink-0 overflow-y-auto">
-        <EditSharingPanel disabled={busy} />
-      </div>
+      {jsonOpen && (
+        <div className="max-h-[50%] shrink-0 overflow-y-auto">
+          <EditSharingPanel disabled={busy} />
+        </div>
+      )}
 
       {historyOpen && (
         <ChatHistoryPanel

@@ -68,11 +68,11 @@ export const CollabPanel: React.FC<{ onHeaderPointerDown?: (e: React.PointerEven
           <X size={16} aria-hidden />
         </button>
       </header>
-      <p className="shrink-0 border-b border-border px-3 py-1.5 text-[12px] text-fg-3" data-testid="collab-purpose">
-        {tab === "chat"
-          ? "Plan & brainstorm with the AI: ideas, project setup, questions."
-          : "Edit changes: pin notes to the timeline, then send them to Claude."}
-      </p>
+      {tab !== "chat" && (
+        <p className="shrink-0 border-b border-border px-3 py-1.5 text-[12px] text-fg-3" data-testid="collab-purpose">
+          Edit changes: pin notes to the timeline, then send them to Claude.
+        </p>
+      )}
       <div className="min-h-0 flex-1" role="tabpanel">
         {tab === "chat" ? (
           <div className="flex h-full min-h-0 flex-col">

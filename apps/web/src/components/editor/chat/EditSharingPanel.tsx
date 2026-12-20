@@ -65,9 +65,9 @@ export function EditSharingPanel({ disabled }: { disabled: boolean }) {
     });
   });
   return (
-    <details className="border-b border-border px-3 py-2 text-xs">
-      <summary className="cursor-pointer text-fg-2">Edit JSON &amp; reusable presets</summary>
-      <div className="mt-3 space-y-2">
+    <div className="border-b border-border px-3 py-2 text-xs">
+      <div className="mb-2 font-medium text-fg-2">Edit JSON &amp; reusable presets</div>
+      <div className="space-y-2">
         <p className="text-[11px] leading-relaxed text-fg-muted">Portable edit v2 shares the timeline and local media references. Import replaces the current edit in one undo step. Files contain data only; scripts, URLs and agent instructions are rejected.</p>
         <div className="flex gap-2">
           <button className={control} disabled={busy} onClick={exportEdit}>Export edit JSON</button>
@@ -86,6 +86,6 @@ export function EditSharingPanel({ disabled }: { disabled: boolean }) {
         {message && <p role="status" className="text-[11px] text-status-success">{message}</p>}
         {error && <p role="alert" className="break-words text-[11px] text-status-error">{error}</p>}
       </div>
-    </details>
+    </div>
   );
 }

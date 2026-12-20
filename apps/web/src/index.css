@@ -79,24 +79,25 @@
      text/border contrast; every text token is >= 4.5:1 on every surface */
   [data-theme="dark"],
   .dark {
-    --bg: oklch(0.215 0.006 250);
-    --bg-1: oklch(0.25 0.007 250);
-    --bg-2: oklch(0.29 0.008 250);
-    --bg-3: oklch(0.33 0.009 250);
-    --bg-elev: oklch(0.31 0.008 250);
-    --border: oklch(0.4 0.01 250);
-    --border-strong: oklch(0.56 0.012 250);
+    /* DLT Cafe: neutral near-black chrome (#0D0D0D) with #1B1B1B panels */
+    --bg: #0d0d0d;
+    --bg-1: #1b1b1b;
+    --bg-2: #242424;
+    --bg-3: #2e2e2e;
+    --bg-elev: #222222;
+    --border: #2f2f2f;
+    --border-strong: #4a4a4a;
     --fg: oklch(0.97 0.003 250);
     --fg-2: oklch(0.87 0.006 250);
     --fg-3: oklch(0.78 0.01 250);
     --fg-muted: oklch(0.7 0.012 250);
-    --hover: oklch(0.31 0.009 250);
-    --selected: oklch(0.36 0.05 162);
+    --hover: #2a2a2a;
+    --selected: oklch(0.33 0.05 162);
     --shadow-sm: 0 1px 0 oklch(0 0 0 / 0.3), 0 1px 2px oklch(0 0 0 / 0.25);
     --shadow-md: 0 1px 0 oklch(0 0 0 / 0.35), 0 6px 24px oklch(0 0 0 / 0.35);
     --shadow-lg: 0 1px 0 oklch(0 0 0 / 0.45), 0 24px 60px oklch(0 0 0 / 0.45);
-    --track-bg: oklch(0.235 0.006 250);
-    --tl-bg: oklch(0.225 0.006 250);
+    --track-bg: #161616;
+    --tl-bg: #121212;
     --waveform: oklch(0.8 0.15 162 / 0.85);
     --stage-bg: oklch(0.18 0.005 250);
     /* the preview "screen" itself (canvas + letterbox): black in dark */
@@ -147,23 +148,23 @@
 
   [data-theme="dark"],
   .dark {
-    --background: 210 9% 13%;
+    --background: 0 0% 5%;
     --foreground: 0 0% 96%;
-    --card: 210 8% 16%;
+    --card: 0 0% 11%;
     --card-foreground: 0 0% 96%;
-    --popover: 210 8% 17%;
+    --popover: 0 0% 13%;
     --popover-foreground: 0 0% 96%;
     --primary: 157 61% 48%;
     --primary-foreground: 210 10% 9%;
-    --secondary: 210 7% 21%;
+    --secondary: 0 0% 16%;
     --secondary-foreground: 0 0% 96%;
-    --muted: 210 7% 21%;
-    --muted-foreground: 210 6% 72%;
-    --accent-hsl: 210 7% 25%;
+    --muted: 0 0% 16%;
+    --muted-foreground: 0 0% 70%;
+    --accent-hsl: 0 0% 20%;
     --accent-foreground: 0 0% 96%;
     --destructive: 0 70% 58%;
     --destructive-foreground: 0 0% 98%;
-    --input: 210 6% 36%;
+    --input: 0 0% 30%;
     --ring: 157 61% 48%;
   }
 

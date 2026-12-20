@@ -1,8 +1,26 @@
 import type { JSX } from "react";
-import { Bot, User } from "@/icons/lucide-compat";
+import { User } from "@/icons/lucide-compat";
 import type { ChatMessage as ChatMessageData } from "../../../stores/chat-store";
 import { MarkdownMessage } from "./MarkdownMessage";
 import { ToolCallCard } from "./ToolCallCard";
+
+/** DLT Cafe: the AI's mark in chat. An orbit that turns while the reply is being made, still when done. */
+function AiMark({ active }: { active: boolean }): JSX.Element {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={16}
+      height={16}
+      aria-label={active ? "AI is working" : "AI"}
+      role="img"
+      className={active ? "animate-spin [animation-duration:1.1s]" : undefined}
+    >
+      <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2.5" />
+      <path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+      <circle cx="12" cy="12" r="2.6" fill="currentColor" className={active ? "animate-pulse" : undefined} />
+    </svg>
+  );
+}
 
 export function ChatMessage({
   message,
@@ -20,7 +38,7 @@ export function ChatMessage({
           isUser ? "bg-bg-2 text-fg-2" : "bg-accent-soft text-accent"
         }`}
       >
-        {isUser ? <User size={13} /> : <Bot size={13} />}
+        {isUser ? <User size={13} /> : <AiMark active={pending} />}
       </div>
       <div className="min-w-0 flex-1 space-y-2">
         {message.text && (isUser ? (

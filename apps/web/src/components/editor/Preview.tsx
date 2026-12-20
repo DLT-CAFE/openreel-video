@@ -30,8 +30,8 @@ import {
 } from "@/icons/lucide-compat";
 import { ToolcraftButton as Button } from "@openreel/ui";
 import { ToolcraftDropdownMenu as DropdownMenu } from "@openreel/ui";
+import { ViewRulers } from "../dltcafe/preview/ViewRulers"; // DLT Cafe
 import {
-  PreviewRulers,
   SafeAreaOverlay,
   SAFE_AREA_TEMPLATES,
   useGuidePrefs,
@@ -7721,10 +7721,19 @@ export const Preview: React.FC = () => {
         ref={videoAreaRef}
         className={`flex-1 min-h-0 min-w-0 relative flex items-center justify-center bg-bg-1 transition-all duration-300 ${
           isMaximized || isFullscreen ? "p-0" : settings.height > settings.width ? "p-2" : "p-[18px]" /* DLT Cafe M5 */
-        } ${zoomLevel > 1 ? "overflow-auto" : ""}`}
+        } ${zoomLevel > 1 ? "overflow-auto" : ""} ${guidePrefs.rulers && !cropMode ? "!pl-[30px] !pt-[30px]" : ""}`}
         onMouseMove={interactionMode !== "none" ? handleMouseMove : undefined}
         onMouseUp={handleMouseUp}
       >
+        {guidePrefs.rulers && !cropMode ? (
+          <ViewRulers
+            areaRef={videoAreaRef}
+            frameRef={overlayRef}
+            projectId={project.id}
+            width={project.settings.width}
+            height={project.settings.height}
+          />
+        ) : null}
         <div
           ref={overlayRef}
           className={`relative isolate bg-[var(--screen-bg)] overflow-visible transition-all duration-300 ${
@@ -7780,9 +7789,6 @@ export const Preview: React.FC = () => {
               width={project.settings.width}
               height={project.settings.height}
             />
-          ) : null}
-          {guidePrefs.rulers && !cropMode ? (
-            <PreviewRulers width={project.settings.width} height={project.settings.height} />
           ) : null}
 
           {canvasSnapGuides.x !== null && !cropMode ? (
