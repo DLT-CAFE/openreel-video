@@ -69,7 +69,7 @@ describe("scripts", () => {
     expect(spokenFormOf("1,200")).toBe("one thousand two hundred");
     expect(spokenFormOf("&")).toBe("and");
     expect(spokenFormOf("sleep.")).toBeNull();
-    expect(speakability(EXAMPLE).map((f) => f.word)).toEqual(["3am."]);
+    expect(speakability(EXAMPLE).map((f) => f.word)).toEqual(["3am"]);
     expect(spokenScript("Up at 3am.")).toBe("Up at three a.m.");
   });
 
@@ -217,5 +217,14 @@ describe("Word Build V3 layout", () => {
     expect(photoState(["a", "b"], 3, 20)).toEqual({ from: "a", to: "a", u: 1 });
     expect(photoState(["a", "b"], 9, 20)).toEqual({ from: "b", to: "b", u: 1 });
     expect(photoState(["a", "b", "c"], 20, 20).from).toBeNull();
+  });
+});
+
+describe("spoken forms keyed without punctuation", () => {
+  it("flags 3am, as 3am and applies its override with the comma kept", async () => {
+    const { speakability, spokenScript } = await import("./script");
+    const f = speakability("Up at 3am, again.");
+    expect(f.map((x) => x.word)).toContain("3am");
+    expect(spokenScript("Up at 3am, again.", { "3am": "three in the morning" })).toBe("Up at three in the morning, again.");
   });
 });

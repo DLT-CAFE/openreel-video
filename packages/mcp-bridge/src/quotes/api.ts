@@ -114,7 +114,7 @@ export async function handleQuotesApi(method: string, rel: string, query: URLSea
       if (!c && method === "PATCH") return ok(updateCharacter(a, b, await body()));
       if (c === "cutout" && method === "POST") return ok(await characterCutout(a, b));
       if (c === "file" && method === "GET") {
-        const f = characterFile(a, b, parts.slice(3).join("/"));
+        const f = characterFile(a, b, parts.slice(4).join("/"));
         return f ? { status: 200, file: f } : bad(404, "Not found");
       }
       return bad(404, "Not found");
@@ -123,7 +123,7 @@ export async function handleQuotesApi(method: string, rel: string, query: URLSea
       if (!isVenture(a)) return bad(404, "Unknown brand");
       if (!b && method === "GET") return ok(library(a));
       if (b === "file" && method === "GET") {
-        const f = libraryFile(a, parts.slice(2).join("/"));
+        const f = libraryFile(a, parts.slice(3).join("/"));
         return f ? { status: 200, file: f } : bad(404, "Not found");
       }
       return bad(404, "Not found");
@@ -192,7 +192,7 @@ export async function handleQuotesApi(method: string, rel: string, query: URLSea
         return ok(batchView(dir));
       }
       if (b === "file" && method === "GET") {
-        const f = batchFile(dir, parts.slice(2).join("/"));
+        const f = batchFile(dir, parts.slice(3).join("/"));
         return f ? { status: 200, file: f } : bad(404, "Not found");
       }
       if (b === "export" && c) {

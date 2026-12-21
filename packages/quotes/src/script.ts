@@ -106,14 +106,17 @@ export interface SpeakFlag {
 }
 
 /** Words a voice may misread, with the spoken form to store beside the display form. */
+const coreOf = (w: string): string => w.replace(/^[("“‘']+|[.,!?;:…"”’')]+$/g, "");
+
 export function speakability(script: string, overrides: Readonly<Record<string, string>> = {}): SpeakFlag[] {
   const flags: SpeakFlag[] = [];
-  wordsOf(script).forEach((word, index) => {
-    if (overrides[word]) return;
-    const spoken = spokenFormOf(word);
+  wordsOf(script).forEach((raw, index) => {
+    // Keyed by the word without surrounding punctuation, so "3am," and "3am" share one spoken form.
+    const word = coreOf(raw);
+    if (overrides[word] || overrides[raw]) return;
+    const spoken = spokenFormOf(raw);
     if (spoken === null) return;
-    const core = word.replace(/^[("“‘']+|[.,!?;:…"”’')]+$/g, "");
-    flags.push({ index, word, spoken, needsInput: spoken === core && /[0-9£$€%&@#/\\]/.test(core) });
+    flags.push({ index, word, spoken, needsInput: spoken === word && /[0-9£$€%&@#/\\]/.test(word) });
   });
   return flags;
 }
@@ -122,10 +125,12 @@ export function speakability(script: string, overrides: Readonly<Record<string, 
 export function spokenScript(script: string, overrides: Readonly<Record<string, string>> = {}): string {
   return wordsOf(script)
     .map((w) => {
+      const tail = /[.,!?;:…]+$/.exec(w)?.[0] ?? "";
+      const own = overrides[coreOf(w)];
+      if (own) return own + tail;
       if (overrides[w]) return overrides[w];
       const s = spokenFormOf(w);
       if (s === null) return w;
-      const tail = /[.,!?;:…]+$/.exec(w)?.[0] ?? "";
       return s.endsWith(".") && tail.startsWith(".") ? s + tail.slice(1) : s + tail;
     })
     .join(" ");

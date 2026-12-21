@@ -104,4 +104,21 @@ describe("quotes api", () => {
     expect((await call("GET", `b/${key}/file/.openreel/history.json`)).status).toBe(404);
     expect((await call("GET", "b/bm90LWEtYmF0Y2g")).status).toBe(400);
   });
+
+  it("serves batch, character and library files by their own relative path", async () => {
+    const batch = (await call("GET", `b/${key}`)).json;
+    writeFileSync(path.join(batch.dir, "note.txt"), "hi");
+    const f = await call("GET", `b/${key}/file/note.txt`);
+    expect((f as unknown as { file: string }).file).toBe(path.join(batch.dir, "note.txt"));
+    const chars = path.join(tmp, "ventures", "goalgen", "03-design-creative", "reference", "brand", "characters");
+    writeFileSync(path.join(chars, "priya", "portrait.png"), "png");
+    const c = await call("GET", "characters/goalgen/priya/file/portrait.png");
+    expect((c as unknown as { file: string }).file).toBe(path.join(chars, "priya", "portrait.png"));
+    const lib = path.join(tmp, "ventures", "goalgen", "03-design-creative", "reference", "brand", "quotes", "photos");
+    mkdirSync(lib, { recursive: true });
+    writeFileSync(path.join(lib, "a.jpg"), "jpg");
+    const l = await call("GET", "library/goalgen/file/photos/a.jpg");
+    expect((l as unknown as { file: string }).file).toBe(path.join(lib, "a.jpg"));
+    expect((await call("GET", "characters/goalgen/priya/file/../tom/character.json")).status).toBe(404);
+  });
 });
