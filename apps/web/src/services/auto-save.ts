@@ -508,11 +508,12 @@ export class AutoSaveManager {
   }
 
   /** Copies a project's latest save as a new project. Returns the new project id. */
-  async duplicateProjectSave(projectId: string, name: string, newId: string): Promise<string | null> {
+  /** `rewrite` may change the copied project's JSON (DLT Cafe: remaps media ids to the copy's own blobs). */
+  async duplicateProjectSave(projectId: string, name: string, newId: string, rewrite?: (json: string) => string): Promise<string | null> {
     await this.initialize();
     const latest = (await this.getAllSaves()).filter((x) => x.projectId === projectId).sort((a, b) => b.timestamp - a.timestamp)[0];
     if (!latest) return null;
-    const project = JSON.parse(latest.data) as Project;
+    const project = JSON.parse(rewrite ? rewrite(latest.data) : latest.data) as Project;
     const now = Date.now();
     await this.saveRecord({
       id: `${newId}-slot-0`,

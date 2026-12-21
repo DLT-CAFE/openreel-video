@@ -6,6 +6,7 @@
 import type { Project } from "@openreel/core";
 import { autoSaveManager } from "../auto-save";
 import { useProjectStore } from "../../stores/project-store";
+import { loadProjectMedia, saveMediaBlob } from "../media-storage";
 
 export type ProjectFormat = "vertical" | "horizontal" | "square" | "other";
 
@@ -148,14 +149,27 @@ export async function renameLibraryProject(projectId: string, name: string): Pro
 }
 
 export async function duplicateLibraryProject(projectId: string, name: string): Promise<string | null> {
-  const newId = globalThis.crypto?.randomUUID?.() ?? `p-${Date.now().toString(36)}`;
-  const id = await autoSaveManager.duplicateProjectSave(projectId, name, newId);
+  const uuid = () => globalThis.crypto?.randomUUID?.() ?? `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+  const newId = uuid();
+  // Media blobs are stored per project and deleted with it, so the copy gets its own copies under
+  // new media ids (otherwise it opens with "relink media", and deleting the original would break it).
+  const records = await loadProjectMedia(projectId).catch(() => []);
+  const idMap = new Map(records.map((r) => [r.id, uuid()] as const));
+  const id = await autoSaveManager.duplicateProjectSave(projectId, name, newId, (json) => remapIds(json, idMap));
+  if (id) for (const r of records) await saveMediaBlob(id, idMap.get(r.id)!, r.blob, r.metadata);
   const t = readThumbs();
   if (id && t[projectId]) {
     t[id] = { ...t[projectId], at: Date.now() };
     writeJson(THUMBS_KEY, t);
   }
   return id;
+}
+
+/** Replaces whole-string ids in a saved project's JSON. Ids are UUIDs, so they never occur by accident. */
+export function remapIds(json: string, idMap: ReadonlyMap<string, string>): string {
+  let out = json;
+  for (const [from, to] of idMap) out = out.split(`"${from}"`).join(`"${to}"`);
+  return out;
 }
 
 /** Keeps a small picture of the viewer for the project card (called when leaving a project). */
