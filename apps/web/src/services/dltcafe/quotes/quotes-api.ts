@@ -176,7 +176,9 @@ export const useQuotesStore = create<QuotesState>((set, get) => {
       set({ view: { ...v, batch: { ...v.batch, ui: next } } });
       if (uiTimer) clearTimeout(uiTimer);
       const k = v.key;
-      uiTimer = setTimeout(() => void call("PATCH", `b/${k}`, { ui: next }).catch(() => undefined), 400);
+      // The server merges ui, so a cleared field (closing the open row) is sent as null, not left out.
+      const wire = Object.fromEntries(Object.entries(next).map(([f, x]) => [f, x === undefined ? null : x]));
+      uiTimer = setTimeout(() => void call("PATCH", `b/${k}`, { ui: wire }).catch(() => undefined), 400);
     },
     patchBatch: async (body) => {
       await guard("Saving", async () => set({ view: await call<BatchView>("PATCH", `b/${key()}`, body) }));

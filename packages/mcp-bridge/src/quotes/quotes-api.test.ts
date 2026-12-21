@@ -67,6 +67,15 @@ describe("quotes api", () => {
     expect(again.json.history.undo).toHaveLength(1); // the ui change is not an undo step
   });
 
+  it("closing the open row is saved, so a refresh doesn't reopen it", async () => {
+    await call("PATCH", `b/${key}`, { ui: { tab: "review", open: "q03" } });
+    expect((await call("GET", `b/${key}`)).json.batch.ui.open).toBe("q03");
+    await call("PATCH", `b/${key}`, { ui: { tab: "review", open: null } });
+    const after = await call("GET", `b/${key}`);
+    expect(after.json.batch.ui.open).toBeUndefined();
+    expect(after.json.batch.ui.tab).toBe("review");
+  });
+
   it("batch actions skip locked fields and report them; undo puts content back but keeps the place", async () => {
     const r = await call("POST", `b/${key}/bulk`, { ids: ["q03", "q04"], action: "patch", patch: { script: "Replaced." } });
     expect(r.json.report.changed).toEqual(["q04"]);

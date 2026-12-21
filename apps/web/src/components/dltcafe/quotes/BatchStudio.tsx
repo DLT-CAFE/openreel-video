@@ -3,7 +3,7 @@
 // Exports (approved posts only: MP4, cover, caption + hashtags, SRT, manifest). The batch is a
 // folder on disk; reopening it brings back the tab, selection, filters and open row.
 import React, { useEffect, useRef, useState } from "react";
-import { AlertTriangle, ArrowLeft, Download, FolderOpen, Loader2, Redo2, Undo2, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CircleHelp, Download, FolderOpen, Loader2, Redo2, Undo2, X } from "lucide-react";
 import { isFinalApproved, type Brief } from "@openreel/quotes";
 import { createBatch, useQuotesHost, useQuotesStore, type BatchView } from "../../../services/dltcafe/quotes/quotes-api";
 import { exportPost, type ExportProgress } from "../../../services/dltcafe/quotes/quotes-export";
@@ -11,6 +11,7 @@ import { checkFonts } from "../../../services/dltcafe/quotes/quotes-render";
 import { toast } from "../../../stores/notification-store";
 import { DRAG_STYLE, NO_DRAG_STYLE } from "../../editor/shell/editor-chrome";
 import { BriefPanel } from "./BriefPanel";
+import { QuotesGuide } from "./QuotesGuide";
 import { ReviewPanel, statusOf } from "./ReviewPanel";
 import { CoverThumb } from "./V3Preview";
 
@@ -59,23 +60,23 @@ const ExportsPanel: React.FC = () => {
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 overflow-y-auto p-6 text-[12px]" data-testid="quotes-exports">
       {!fonts.ok && <p className="flex items-center gap-1.5 rounded-md bg-red-500/10 p-2 text-red-600"><AlertTriangle size={13} /> {fonts.missing.join(", ")} isn't installed. Quotes use Helvetica Neue and won't export with a stand-in font.</p>}
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-bg-1 p-3">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1" data-guide="exports-summary">
           <div className="text-[13px] font-semibold">{approved.length} approved · {waiting.length} not exported at their current revision</div>
           <div className="break-all font-mono text-[11px] text-fg-muted">{view.exportDir}</div>
           <div className="text-[11px] text-fg-muted">Each post: MP4 (H.264, AAC 48 kHz), cover PNG, caption + hashtags TXT{srt ? ", SRT" : ""}, and a manifest entry. Files are named batch_item_rRevision.</div>
         </div>
-        <label className="flex items-center gap-1.5"><input type="checkbox" checked={srt} onChange={(e) => setSrt(e.target.checked)} /> SRT captions</label>
+        <label className="flex items-center gap-1.5" data-guide="exports-srt"><input type="checkbox" checked={srt} onChange={(e) => setSrt(e.target.checked)} /> SRT captions</label>
         {running ? (
           <button type="button" onClick={() => { stop.current = true; }} className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border px-3">Stop after this one</button>
         ) : (
-          <button type="button" disabled={!fonts.ok || !waiting.length} onClick={() => void run(waiting.map((i) => i.id))} data-testid="quotes-export-all"
+          <button type="button" disabled={!fonts.ok || !waiting.length} onClick={() => void run(waiting.map((i) => i.id))} data-testid="quotes-export-all" data-guide="exports-run"
             className="inline-flex h-9 items-center gap-1.5 rounded-md bg-accent px-3 font-medium text-white disabled:opacity-40"><Download size={14} /> Export {waiting.length} approved</button>
         )}
       </div>
       {progress && <p className="flex items-center gap-2"><Loader2 size={13} className="animate-spin" /> {progress.item}: {progress.stage}{progress.stage === "frames" ? ` ${Math.round(progress.fraction * 100)}%` : "…"}</p>}
       {failures.map((f) => <p key={f.id} className="flex gap-1 text-red-600"><AlertTriangle size={13} className="mt-0.5 shrink-0" /> {f.id}: {f.error}</p>)}
       {approved.length === 0 && <p className="text-fg-muted">Nothing approved yet. In Review, approve a row's script, then the post.</p>}
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3" data-guide="exports-grid">
         {approved.map((i) => {
           const e = current(i.id);
           return (
@@ -102,6 +103,7 @@ export const BatchStudio: React.FC = () => {
   const error = useQuotesStore((s) => s.error);
   const store = useQuotesStore.getState;
   const [creating, setCreating] = useState(false);
+  const [guide, setGuide] = useState(false);
 
   useEffect(() => {
     if (host.openKey && view?.key !== host.openKey) void store().open(host.openKey);
@@ -142,6 +144,9 @@ export const BatchStudio: React.FC = () => {
   };
 
   const tab = view?.batch.ui?.tab ?? "review";
+  const screen = host.newBrief ? "brief-new" : !view ? null : tab === "brief" ? "brief" : tab === "exports" ? "exports" : view.batch.ui?.open ? "editor" : "review";
+  // A new screen closes the guide that was open for the last one.
+  useEffect(() => setGuide(false), [screen]);
   const counts = view ? { approved: view.batch.items.filter(isFinalApproved).length, rejected: view.batch.items.filter((i) => i.status === "rejected").length } : null;
 
   return (
@@ -155,7 +160,7 @@ export const BatchStudio: React.FC = () => {
           </div>
         </div>
         {view && !host.newBrief && (
-          <nav className="ml-4 flex rounded-md border border-border p-0.5 text-[12px]" style={NO_DRAG_STYLE} aria-label="Batch sections">
+          <nav className="ml-4 flex rounded-md border border-border p-0.5 text-[12px]" style={NO_DRAG_STYLE} aria-label="Batch sections" data-guide="studio-tabs">
             {(["brief", "review", "exports"] as const).map((t) => (
               <button key={t} type="button" aria-current={tab === t ? "page" : undefined} onClick={() => store().setUi({ tab: t })} className={`rounded px-3 py-1 capitalize ${tab === t ? "bg-bg-3 font-medium" : "text-fg-2"}`}>{t}</button>
             ))}
@@ -163,13 +168,19 @@ export const BatchStudio: React.FC = () => {
         )}
         <span className="flex-1" />
         <div className="flex items-center gap-2 text-[11px]" style={NO_DRAG_STYLE}>
+          {screen && (
+            <button type="button" onClick={() => setGuide(true)} data-guide="studio-guide" data-testid="quotes-guide-open" title="Show how this screen works"
+              className="inline-flex h-8 items-center gap-1 rounded-md border border-border px-2 text-fg-2 hover:bg-bg-2 hover:text-fg"><CircleHelp size={14} /> Guide</button>
+          )}
           <span className="rounded-md border border-border px-2 py-1 text-fg-muted" title="Provider credit balances arrive with the provider connections">Credits: not connected</span>
           {busy && <span className="flex items-center gap-1 text-fg-muted"><Loader2 size={12} className="animate-spin" />{busy}…</span>}
           {view && !host.newBrief && (
             <>
               {DESKTOP && <button type="button" title={view.dir} onClick={() => void navigator.clipboard.writeText(view.dir).then(() => toast.success("Copied", "Batch folder path copied"))} className="grid h-8 w-8 place-items-center rounded-md hover:bg-bg-2"><FolderOpen size={15} /></button>}
+              <span className="flex items-center" data-guide="studio-undo">
               <button type="button" title={view.history.undo.length ? `Undo ${view.history.undo.at(-1)}` : "Nothing to undo"} disabled={!view.history.undo.length} onClick={() => void store().undo()} className="grid h-8 w-8 place-items-center rounded-md hover:bg-bg-2 disabled:opacity-30"><Undo2 size={15} /></button>
               <button type="button" title={view.history.redo.length ? `Redo ${view.history.redo.at(-1)}` : "Nothing to redo"} disabled={!view.history.redo.length} onClick={() => void store().undo(true)} className="grid h-8 w-8 place-items-center rounded-md hover:bg-bg-2 disabled:opacity-30"><Redo2 size={15} /></button>
+              </span>
             </>
           )}
         </div>
@@ -191,6 +202,7 @@ export const BatchStudio: React.FC = () => {
           <ReviewPanel />
         )}
       </div>
+      {screen && <QuotesGuide screen={screen} open={guide} onOpenChange={setGuide} />}
     </div>
   );
 };

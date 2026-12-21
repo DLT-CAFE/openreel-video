@@ -69,7 +69,7 @@ export const ReviewPanel: React.FC = () => {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-testid="quotes-review">
-      <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2 text-[12px]">
+      <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2 text-[12px]" data-guide="review-toolbar">
         <div className="flex rounded-md border border-border p-0.5">
           <button type="button" aria-label="Grid" onClick={() => store().setUi({ view: "grid" })} className={`rounded px-1.5 py-0.5 ${ui.view !== "table" ? "bg-bg-3" : "text-fg-2"}`}><LayoutGrid size={14} /></button>
           <button type="button" aria-label="Table" onClick={() => store().setUi({ view: "table" })} className={`rounded px-1.5 py-0.5 ${ui.view === "table" ? "bg-bg-3" : "text-fg-2"}`}><Rows3 size={14} /></button>
@@ -80,7 +80,7 @@ export const ReviewPanel: React.FC = () => {
         <select className={field} value={filters.background ?? ""} onChange={(e) => setFilter("background", e.target.value)} aria-label="Background"><option value="">All backgrounds</option>{BACKGROUNDS.map((b) => <option key={b} value={b}>{b}</option>)}</select>
         <span className="text-fg-muted">{shown.length} of {batch.items.length}</span>
         <span className="flex-1" />
-        <button type="button" className="text-fg-2 hover:text-fg" onClick={() => store().setUi({ selected: ids.length === shown.length ? [] : shown.map((i) => i.id) })}>{ids.length === shown.length && shown.length ? "Select none" : "Select all shown"}</button>
+        <button type="button" data-guide="review-select" className="text-fg-2 hover:text-fg" onClick={() => store().setUi({ selected: ids.length === shown.length ? [] : shown.map((i) => i.id) })}>{ids.length === shown.length && shown.length ? "Select none" : "Select all shown"}</button>
       </div>
 
       {ids.length > 0 && (
@@ -106,7 +106,7 @@ export const ReviewPanel: React.FC = () => {
 
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         {ui.view === "table" ? (
-          <table className="w-full text-[12px]" data-testid="quotes-table">
+          <table className="w-full text-[12px]" data-testid="quotes-table" data-guide="review-rows">
             <thead className="sticky top-0 bg-bg text-left text-[11px] text-fg-muted"><tr><th className="w-6" /><th>Row</th><th>Character</th><th>Theme</th><th>Background</th><th>Presenter</th><th>Hook</th><th>Words</th><th>Status</th><th>Checks</th></tr></thead>
             <tbody>
               {shown.map((i) => {
@@ -127,7 +127,7 @@ export const ReviewPanel: React.FC = () => {
             </tbody>
           </table>
         ) : (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-3" data-testid="quotes-grid">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-3" data-testid="quotes-grid" data-guide="review-rows">
             {shown.map((i) => {
               const st = statusOf(i);
               return (
@@ -194,8 +194,8 @@ const RowEditor: React.FC<{ view: BatchView; item: QuoteItem; warnings: string[]
 
   return (
     <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-hidden p-4 lg:grid-cols-[minmax(300px,460px)_1fr]" data-testid="quotes-row-editor">
-      <div className="flex min-h-0 flex-col gap-2">
-        <div className="flex items-center gap-2 text-[12px]">
+      <div className="flex min-h-0 flex-col gap-2" data-guide="editor-preview">
+        <div className="flex items-center gap-2 text-[12px]" data-guide="editor-nav">
           <button type="button" onClick={onClose} className="rounded-md border border-border px-2 py-1 hover:bg-bg-2">← All rows</button>
           <button type="button" disabled={index <= 0} onClick={() => go(-1)} className="rounded-md border border-border px-2 py-1 disabled:opacity-40">‹</button>
           <button type="button" disabled={index >= view.batch.items.length - 1} onClick={() => go(1)} className="rounded-md border border-border px-2 py-1 disabled:opacity-40">›</button>
@@ -207,7 +207,7 @@ const RowEditor: React.FC<{ view: BatchView; item: QuoteItem; warnings: string[]
       </div>
 
       <div className="flex min-h-0 flex-col gap-4 overflow-y-auto pr-1 text-[12px]">
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2" data-guide="editor-approve">
           <button type="button" disabled={Boolean(busy) || !item.script.trim() || isScriptApproved(item)} onClick={() => void store().bulk([item.id], "approve-script")} className="inline-flex h-8 items-center gap-1 rounded-md border border-border px-2.5 hover:bg-bg-2 disabled:opacity-40"><Check size={13} /> Approve script</button>
           <button type="button" disabled={Boolean(busy) || !isScriptApproved(item) || isFinalApproved(item)} onClick={() => void store().bulk([item.id], "approve-final")} className="inline-flex h-8 items-center gap-1 rounded-md bg-accent px-2.5 font-medium text-white disabled:opacity-40"><CheckCheck size={13} /> Approve post</button>
           <button type="button" onClick={() => { const r = prompt("Why is this rejected?", item.rejectedReason ?? ""); if (r !== null) void store().bulk([item.id], "reject", { reason: r }); }} className="inline-flex h-8 items-center gap-1 rounded-md border border-border px-2.5 hover:bg-bg-2"><XCircle size={13} /> Reject</button>
@@ -215,14 +215,14 @@ const RowEditor: React.FC<{ view: BatchView; item: QuoteItem; warnings: string[]
           {item.rejectedReason && item.status === "rejected" && <span className="self-center text-red-600">Rejected: {item.rejectedReason}</span>}
         </div>
 
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4" data-guide="editor-choices">
           <Label title="Character"><select className={field} value={item.characterId ?? ""} onChange={(e) => save({ characterId: e.target.value || undefined, characterVersion: view.characters.find((c) => c.id === e.target.value)?.version })}><option value="">None</option>{view.characters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Label>
           <Label title="Presenter"><select className={field} value={item.presenter} onChange={(e) => save({ presenter: e.target.value as QuoteItem["presenter"] })}>{PRESENTER_MODES.map((p) => <option key={p} value={p}>{p}</option>)}</select></Label>
           <Label title="Background"><select className={field} value={item.background} onChange={(e) => save({ background: e.target.value as QuoteItem["background"] })}>{BACKGROUNDS.map((b) => <option key={b} value={b}>{b}</option>)}</select></Label>
           <Label title="Theme"><input className={field} defaultValue={item.theme} key={item.theme} onBlur={(e) => e.target.value !== item.theme && save({ theme: e.target.value })} /></Label>
         </div>
 
-        <Label title="Script" hint={`${wordsOf(script).length} words · first sentence is the cover headline`}>
+        <Label guide="editor-script" title="Script" hint={`${wordsOf(script).length} words · first sentence is the cover headline`}>
           <textarea rows={5} className={area} value={script} onChange={(e) => setScript(e.target.value)} onBlur={() => script !== item.script && save({ script })} data-testid="quotes-script" />
         </Label>
         {flags.length > 0 && (
@@ -237,7 +237,7 @@ const RowEditor: React.FC<{ view: BatchView; item: QuoteItem; warnings: string[]
           </div>
         )}
 
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2" data-guide="editor-timing">
           <Label title="Phrase breaks" hint="one scene per line, | splits a line; empty = automatic">
             <textarea rows={6} className={`${area} font-mono ${phrasesOk ? "" : "border-red-500"}`} value={phrases} placeholder={autoScenes.join("\n")} onChange={(e) => setPhrases(e.target.value)}
               onBlur={() => { if (phrasesOk && phraseList.join("\n") !== (item.phrases ?? []).join("\n")) save({ phrases: phraseList, timing: [] }); }} />
@@ -254,7 +254,7 @@ const RowEditor: React.FC<{ view: BatchView; item: QuoteItem; warnings: string[]
           </Label>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2" data-guide="editor-social">
           <Label title="Caption"><textarea rows={4} className={area} value={caption} onChange={(e) => setCaption(e.target.value)} onBlur={() => caption !== item.caption && save({ caption })} /></Label>
           <div className="flex flex-col gap-3">
             <Label title="Hashtags" hint={`${item.hashtags.length} of ${view.batch.brief.social.hashtagCount}`}><input className={field} value={tags} onChange={(e) => setTags(e.target.value)} onBlur={() => { const h = tags.split(/[\s,]+/).filter(Boolean); if (h.join(" ") !== item.hashtags.join(" ")) save({ hashtags: h }); }} /></Label>
@@ -263,7 +263,7 @@ const RowEditor: React.FC<{ view: BatchView; item: QuoteItem; warnings: string[]
         </div>
 
         {item.presenter !== "none" && (
-          <div className="flex flex-col gap-2 rounded-md bg-bg-1 p-2">
+          <div className="flex flex-col gap-2 rounded-md bg-bg-1 p-2" data-guide="editor-media">
             <span className="font-medium">Presenter media and placement</span>
             <div className="grid grid-cols-3 gap-3">
               {(["scale", "dx", "dy"] as const).map((k) => (
@@ -284,7 +284,7 @@ const RowEditor: React.FC<{ view: BatchView; item: QuoteItem; warnings: string[]
           </div>
         )}
 
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1" data-guide="editor-locks">
           <span className="font-medium">Locks <span className="font-normal text-fg-muted">batch actions leave locked fields alone</span></span>
           <div className="flex flex-wrap gap-1.5">
             {LOCKABLE.map((f) => (

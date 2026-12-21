@@ -17,8 +17,8 @@ const ALLOCATION_HINT = {
 const field = "h-8 rounded-md border border-border bg-bg px-2 text-[12px] focus:border-accent focus:outline-none";
 const list = (s: string) => s.split(/[,\n]/).map((x) => x.trim()).filter(Boolean);
 
-export const Label: React.FC<{ title: string; hint?: string; children: React.ReactNode; className?: string }> = ({ title, hint, children, className }) => (
-  <label className={`flex flex-col gap-1 text-[12px] font-medium ${className ?? ""}`}>
+export const Label: React.FC<{ title: string; hint?: string; children: React.ReactNode; className?: string; guide?: string }> = ({ title, hint, children, className, guide }) => (
+  <label className={`flex flex-col gap-1 text-[12px] font-medium ${className ?? ""}`} data-guide={guide}>
     <span>{title}{hint && <span className="ml-1 font-normal text-fg-muted">{hint}</span>}</span>
     {children}
   </label>
@@ -71,13 +71,13 @@ export const BriefPanel: React.FC<{
   return (
     <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 p-6 lg:grid-cols-[1fr_340px]" data-testid="quotes-brief">
       <div className="flex flex-col gap-5">
-        <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <section className="grid grid-cols-2 gap-3 md:grid-cols-4" data-guide="brief-basics">
           <Label title="Batch name" className="col-span-2"><input className={field} value={brief.name} onChange={(e) => set("name", e.target.value)} /></Label>
           <Label title="Brand"><input className={`${field} bg-bg-2`} value={`${brief.brand} · ${brief.handle}`} readOnly title="GoalGen palette, @goalgen.ai, Word Build V3" /></Label>
           <Label title="Motion"><input className={`${field} bg-bg-2`} value="Word Build V3 · 4:5" readOnly /></Label>
         </section>
 
-        <section className="flex flex-col gap-2">
+        <section className="flex flex-col gap-2" data-guide="brief-presenter">
           <h3 className="text-[13px] font-semibold">Presenter</h3>
           <div className="grid grid-cols-3 gap-2">
             {PRESENTER_MODES.map((m) => (
@@ -91,7 +91,7 @@ export const BriefPanel: React.FC<{
         </section>
 
         {brief.presenter !== "none" && (
-          <section className="flex flex-col gap-2">
+          <section className="flex flex-col gap-2" data-guide="brief-characters">
             <h3 className="text-[13px] font-semibold">Characters <span className="font-normal text-fg-muted">{brief.characters.length} selected</span></h3>
             {characters.length === 0 && <p className="text-[12px] text-fg-muted">No characters in this brand's library yet.</p>}
             <div className="grid grid-cols-[repeat(auto-fill,minmax(92px,1fr))] gap-2">
@@ -112,7 +112,7 @@ export const BriefPanel: React.FC<{
           </section>
         )}
 
-        <section className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <section className="grid grid-cols-1 gap-3 md:grid-cols-2" data-guide="brief-themes">
           <Label title="Themes" hint="comma-separated"><input className={field} value={brief.themes.join(", ")} onChange={(e) => set("themes", list(e.target.value))} /></Label>
           <div className="flex flex-col gap-1 text-[12px] font-medium">Backgrounds<Chips options={BACKGROUNDS} value={brief.backgrounds} onChange={(v) => set("backgrounds", v)} label={(b) => b[0]!.toUpperCase() + b.slice(1)} /></div>
           <Label title="Audience" hint="optional"><input className={field} value={brief.audience ?? ""} onChange={(e) => set("audience", e.target.value || undefined)} placeholder="UK adults anxious about money" /></Label>
@@ -121,7 +121,7 @@ export const BriefPanel: React.FC<{
 
         <section className="flex flex-col gap-2">
           <h3 className="text-[13px] font-semibold">Script</h3>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4" data-guide="brief-script">
             <Label title="Point of view"><select className={field} value={brief.script.pov} onChange={(e) => set("script", { ...brief.script, pov: e.target.value as Brief["script"]["pov"] })}><option value="first">First person</option><option value="second">Second person</option><option value="third">Third person</option></select></Label>
             <Label title="Language"><select className={field} value={brief.script.language} onChange={(e) => set("script", { ...brief.script, language: e.target.value })}><option value="en-GB">UK English</option><option value="en-US">US English</option></select></Label>
             <Label title="Words, min"><input type="number" className={field} value={brief.script.minWords} onChange={(e) => set("script", { ...brief.script, minWords: Number(e.target.value) })} /></Label>
@@ -133,13 +133,13 @@ export const BriefPanel: React.FC<{
             <Label title="Exclusions" className="col-span-2"><input className={field} value={brief.exclusions.join(", ")} onChange={(e) => set("exclusions", list(e.target.value))} placeholder="debt, loan" /></Label>
           </div>
           {mode === "new" && (
-            <Label title="Scripts" hint={`optional: one per paragraph, filled into rows in order${pasted ? ` · ${pasted} pasted` : ""}. Generation arrives with providers.`}>
+            <Label guide="brief-scripts" title="Scripts" hint={`optional: one per paragraph, filled into rows in order${pasted ? ` · ${pasted} pasted` : ""}. Generation arrives with providers.`}>
               <textarea rows={5} className="rounded-md border border-border bg-bg px-2 py-1.5 text-[12px] font-normal focus:border-accent focus:outline-none" value={scripts} onChange={(e) => setScripts(e.target.value)} placeholder={"I just want to sleep again. I'm tired of doing sums in the dark at 3am…\n\nSecond script…"} />
             </Label>
           )}
         </section>
 
-        <section className="flex flex-col gap-2">
+        <section className="flex flex-col gap-2" data-guide="brief-social">
           <h3 className="text-[13px] font-semibold">Social copy</h3>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <Label title="Caption length"><select className={field} value={brief.social.captionLength} onChange={(e) => set("social", { ...brief.social, captionLength: e.target.value as Brief["social"]["captionLength"] })}><option value="short">Short</option><option value="medium">Medium</option><option value="long">Long</option></select></Label>
@@ -152,7 +152,7 @@ export const BriefPanel: React.FC<{
       </div>
 
       <aside className="flex flex-col gap-3 lg:sticky lg:top-0 lg:self-start">
-        <section className="flex flex-col gap-2 rounded-xl border border-border bg-bg-1 p-3">
+        <section className="flex flex-col gap-2 rounded-xl border border-border bg-bg-1 p-3" data-guide="brief-allocation">
           <h3 className="text-[13px] font-semibold">Allocation</h3>
           <div className="flex rounded-md border border-border p-0.5 text-[12px]">
             {ALLOCATIONS.map((a) => (
@@ -189,7 +189,7 @@ export const BriefPanel: React.FC<{
               )}
             </div>
           )}
-          <button type="button" disabled={!canCreate || busy} onClick={() => onSubmit(brief, scripts)} data-testid="quotes-brief-submit"
+          <button type="button" disabled={!canCreate || busy} onClick={() => onSubmit(brief, scripts)} data-testid="quotes-brief-submit" data-guide="brief-create"
             className="mt-1 inline-flex h-9 items-center justify-center gap-1.5 rounded-md bg-accent text-[13px] font-medium text-white disabled:opacity-50">
             {busy ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
             {mode === "new" ? `Create ${plan?.rows.length ?? 0} rows` : "Save brief"}
