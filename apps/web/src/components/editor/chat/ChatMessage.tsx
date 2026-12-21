@@ -1,8 +1,11 @@
 import type { JSX } from "react";
+import { useState } from "react";
+import { Bug, MoreHorizontal } from "lucide-react";
 import { User } from "@/icons/lucide-compat";
 import type { ChatMessage as ChatMessageData } from "../../../stores/chat-store";
 import { MarkdownMessage } from "./MarkdownMessage";
 import { ToolCallCard } from "./ToolCallCard";
+import { openDevChat, quoteMessage, useDevChat } from "../../../services/dltcafe/dev/dev-chat"; // DLT Cafe
 
 /** DLT Cafe: the AI's mark in chat. An orbit that turns while the reply is being made, still when done. */
 function AiMark({ active }: { active: boolean }): JSX.Element {
@@ -22,17 +25,58 @@ function AiMark({ active }: { active: boolean }): JSX.Element {
   );
 }
 
+/** DLT Cafe: the ⋯ on a message: "Report as bug" opens Dev chat with the message quoted. */
+function MessageMenu({ message }: { message: ChatMessageData }): JSX.Element | null {
+  const available = useDevChat((s) => s.status?.available);
+  const [open, setOpen] = useState(false);
+  if (!available) return null;
+  return (
+    <div className="absolute right-0 top-0">
+      <button
+        type="button"
+        aria-label="Message actions"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        className={`grid h-6 w-6 place-items-center rounded-md text-fg-muted hover:bg-hover hover:text-fg ${open ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus:opacity-100"}`}
+      >
+        <MoreHorizontal size={14} />
+      </button>
+      {open && (
+        <div role="menu" className="absolute right-0 top-7 z-20 min-w-[170px] rounded-md border border-border bg-bg-elev p-1 shadow-lg">
+          <button
+            type="button"
+            role="menuitem"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              setOpen(false);
+              openDevChat(quoteMessage(message));
+            }}
+            className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[12px] text-fg-2 hover:bg-hover hover:text-fg"
+          >
+            <Bug size={13} /> Report as bug (Dev chat)
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function ChatMessage({
   message,
   pending = false,
+  showMenu = true,
 }: {
   message: ChatMessageData;
   pending?: boolean;
+  /** DLT Cafe: the ⋯ menu (off inside Dev chat itself). */
+  showMenu?: boolean;
 }): JSX.Element {
   const isUser = message.role === "user";
 
   return (
-    <div className="flex gap-2">
+    <div className="group relative flex gap-2">
+      {showMenu && !pending && <MessageMenu message={message} />}
       <div
         className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md ${
           isUser ? "bg-bg-2 text-fg-2" : "bg-accent-soft text-accent"

@@ -5,6 +5,7 @@ import { TRANSITION_TYPES, AUDIO_EFFECT_TYPES } from "@openreel/core/types/effec
 import { useTimelineStore } from "../../stores/timeline-store";
 import { EditingSession } from "./editing-session";
 import { addEditingTransition, getTransitionOptions } from "./transition-tools";
+import { recordToolCall } from "../dltcafe/dev/recent-calls"; // DLT Cafe
 
 const clipId = { clipId: id };
 // Publish the allowed keys as well as each effect's exact ranges. The engine
@@ -113,7 +114,14 @@ async function applyCreatedElement(host: EditingHost, name: string, type: string
     : { ok: false, summary: `${name} failed`, error: { code: result.error?.code ?? "INVALID_EDIT", message: result.error?.message ?? "Invalid edit" } };
 }
 
+// DLT Cafe: in-app chat tool calls are recorded for Dev chat bug reports.
 export async function executeEditingTool(name: string, args: Record<string, unknown>, host: EditingHost): Promise<ToolResult> {
+  const result = await executeEditingToolInner(name, args, host);
+  recordToolCall("chat", name, args, result);
+  return result;
+}
+
+async function executeEditingToolInner(name: string, args: Record<string, unknown>, host: EditingHost): Promise<ToolResult> {
   try {
     const schema = EDIT_TOOL_SCHEMAS[name];
     if (!schema) throw new Error(`Unsupported workspace tool: ${name}`);

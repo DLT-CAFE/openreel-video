@@ -28,6 +28,7 @@ import { installApplicationMenu, sendMenuAction } from "./app-menu";
 import { getWebPairing, installCommandLineTool, rotateWebPairing } from "./dltcafe-pairing"; // DLT Cafe
 import { installAgentIpc } from "./dltcafe-agents"; // DLT Cafe
 import { installExportIpc } from "./dltcafe-export"; // DLT Cafe
+import { installDevIpc } from "./dltcafe-dev"; // DLT Cafe
 import { attachUnsavedGuard, markQuitting } from "./lifecycle";
 import { initAutoUpdater } from "./updater";
 import { initCrashReporter, reportError } from "./crash-reporter";
@@ -160,6 +161,7 @@ app.whenReady().then(() => {
   handle("dltcafe:cli:install", z.undefined(), () => installCommandLineTool());
   installAgentIpc(); // DLT Cafe: Claude Code / Codex chat agents
   installExportIpc(); // DLT Cafe: agent exports to a named folder
+  installDevIpc(); // DLT Cafe: Dev chat (logs, window capture, app info)
   handle(CHANNELS.fsShowSaveDialog, saveDialogArgsSchema, showSaveDialog);
   handle(CHANNELS.fsShowOpenDialog, openDialogArgsSchema, showOpenDialog);
   handle(CHANNELS.fsReadFile, readFileArgsSchema, readTextFile);

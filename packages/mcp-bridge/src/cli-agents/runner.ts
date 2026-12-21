@@ -17,6 +17,7 @@ import { existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { shellPath } from "../carousel/config";
+import { DEV_DISALLOWED_TOOLS, DEV_SYSTEM_NOTE } from "./dev";
 
 export type AgentId = "claude-code" | "codex";
 export const AGENTS: Record<AgentId, { name: string; bin: string }> = {
@@ -65,6 +66,8 @@ export interface RunOptions {
   readonly model?: string;
   /** Codex only: read-only (default) or workspace-write. */
   readonly codexSandbox?: "read-only" | "workspace-write";
+  /** Dev chat: Claude Code on Cafe Content's own source (dev.ts), with its rules and hard blocks. */
+  readonly dev?: boolean;
 }
 
 const SYSTEM_NOTE =
@@ -221,12 +224,14 @@ export function startRun(opts: RunOptions): string {
   const p = which(bin);
   if (!p) throw new Error(INSTALL_HELP[opts.agent]);
   if (!existsSync(opts.cwd)) throw new Error(`The project folder doesn't exist: ${opts.cwd}`);
+  if (opts.dev && opts.agent !== "claude-code") throw new Error("Dev chat runs Claude Code");
   const prompt = opts.prompt.trim();
   if (!prompt) throw new Error("Empty message");
 
   let args: string[];
   if (opts.agent === "claude-code") {
-    args = ["-p", "--output-format", "stream-json", "--input-format", "stream-json", "--verbose", "--include-partial-messages", "--permission-prompts", "host", "--append-system-prompt", SYSTEM_NOTE];
+    args = ["-p", "--output-format", "stream-json", "--input-format", "stream-json", "--verbose", "--include-partial-messages", "--permission-prompts", "host", "--append-system-prompt", opts.dev ? DEV_SYSTEM_NOTE : SYSTEM_NOTE];
+    if (opts.dev) args.push(`--disallowedTools=${DEV_DISALLOWED_TOOLS.join(",")}`);
     if (opts.sessionId) args.push("--resume", opts.sessionId);
     if (opts.model) args.push("--model", opts.model);
   } else {

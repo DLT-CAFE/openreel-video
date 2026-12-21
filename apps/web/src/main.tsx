@@ -10,6 +10,9 @@ import { registerServiceWorker } from "./services/service-worker";
 import { initCustomFonts } from "./components/editor/inspector/font-options";
 import { setEncoderBackendFactory } from "@openreel/core";
 import { NativeFFmpegBackend } from "./services/native-ffmpeg-backend";
+import { installRendererLogCapture } from "./services/dltcafe/dev/log-buffer"; // DLT Cafe: Dev chat bug reports
+
+installRendererLogCapture();
 
 const DesktopApp = React.lazy(() =>
   import("./desktop/DesktopApp").then((module) => ({

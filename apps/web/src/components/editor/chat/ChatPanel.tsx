@@ -14,6 +14,8 @@ import { ChatErrorCard } from "./ChatErrorCard";
 import { ChatHistoryPanel } from "./ChatHistoryPanel";
 import { EditSharingPanel } from "./EditSharingPanel";
 import { useAIConnectionStore } from "../../../stores/ai-connection-store";
+import { Bug } from "lucide-react";
+import { openDevChat, useDevChat } from "../../../services/dltcafe/dev/dev-chat"; // DLT Cafe
 
 const SUGGESTIONS: ReadonlyArray<string> = [
   "Add a title that says 'Welcome' for the first 3 seconds",
@@ -93,6 +95,7 @@ export function ChatPanel({
   const scrollRef = useRef<HTMLDivElement>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [jsonOpen, setJsonOpen] = useState(false); // DLT Cafe: edit JSON panel behind a header icon
+  const devAvailable = useDevChat((s) => s.status?.available); // DLT Cafe
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -119,6 +122,16 @@ export function ChatPanel({
           </span>
         )}
         <div className="ml-auto flex items-center gap-1">
+          {devAvailable && (
+            <IconButton
+              label="Dev chat: report and fix a bug (⌘⇧D)"
+              icon={<Bug size={14} aria-hidden />}
+              size="sm"
+              variant="ghost"
+              onClick={() => openDevChat()}
+              className="grid h-7 w-7 place-items-center rounded-md text-fg-2 transition-colors hover:bg-hover hover:text-fg"
+            />
+          )}
           <IconButton
             label="Edit JSON & reusable presets"
             icon={<Braces size={14} aria-hidden />}

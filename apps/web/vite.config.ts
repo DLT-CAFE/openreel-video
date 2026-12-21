@@ -1,10 +1,22 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
+import { execSync } from "child_process";
 import { stripFfmpegPlugin } from "./vite-plugins/strip-ffmpeg";
 import { pruneFontsPlugin } from "./vite-plugins/prune-fonts";
 
 const isDesktop = process.env.OPENREEL_DESKTOP === "1";
+
+// DLT Cafe: the commit this build came from, for Dev chat bug reports.
+function buildCommit(): string {
+  try {
+    const sha = execSync("git rev-parse --short HEAD", { cwd: __dirname, stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+    const dirty = execSync("git status --porcelain", { cwd: __dirname, stdio: ["ignore", "pipe", "ignore"] }).toString().trim() ? "+dirty" : "";
+    return sha + dirty;
+  } catch {
+    return "unknown";
+  }
+}
 
 function desktopHtmlPlugin() {
   return {
@@ -32,6 +44,7 @@ export default defineConfig({
   base: isDesktop ? "./" : "/",
   plugins: [react(), desktopHtmlPlugin(), stripFfmpegPlugin(isDesktop), pruneFontsPlugin(isDesktop)],
   assetsInclude: ["**/*.wasm"],
+  define: { __DLTCAFE_BUILD_COMMIT__: JSON.stringify(buildCommit()) }, // DLT Cafe
   resolve: {
     dedupe: ["react", "react-dom"],
     alias: {

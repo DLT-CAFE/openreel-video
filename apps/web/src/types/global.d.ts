@@ -269,6 +269,11 @@ declare global {
         installCommandLineTool?(): Promise<{ ok: boolean; message: string; path: string }>;
         exportPath?(args: { outputPath?: string; projectName: string; ext: string; suffix?: string }): Promise<string>;
         exportStat?(path: string): Promise<{ bytes: number }>;
+        dev?: {
+          mainLog(lines?: number): Promise<string>;
+          capture(): Promise<string | null>;
+          appInfo(): Promise<{ version: string; packaged: boolean; electron: string }>;
+        };
         agents?: {
           api(method: "GET" | "POST", rel: string, body?: unknown): Promise<unknown>;
           subscribe(runId: string, cb: (event: unknown) => void): () => void;
@@ -342,4 +347,9 @@ export interface OpenReelWebPairing {
   readonly webUrl: string;
   readonly pairLink: string;
   readonly cli: { readonly installed: boolean; readonly path: string; readonly onPath: boolean };
+}
+
+/** DLT Cafe: the git commit the web build came from (vite define), e.g. "31bd7c7" or "31bd7c7+dirty". */
+declare global {
+  const __DLTCAFE_BUILD_COMMIT__: string;
 }

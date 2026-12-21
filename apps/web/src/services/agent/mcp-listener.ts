@@ -12,6 +12,7 @@ import { DLTCAFE_UNLOCKED_TOOLS } from "@openreel/agent/registry-dltcafe"; // DL
 import { useSettingsStore } from "../../stores/settings-store";
 import { useMotionStore } from "../../motion/stores/motion-store";
 import { useUIStore } from "../../stores/ui-store";
+import { recordToolCall } from "../dltcafe/dev/recent-calls"; // DLT Cafe
 import { resolveMotionCreatorPreviewTime } from "../../motion/composition-selection";
 
 export interface McpBridgeRequest {
@@ -188,6 +189,7 @@ export async function handleMcpBridgeRequest(
             Promise.resolve(executeTool(name, args, getLiveEditorHost())),
           );
       followMcpMotionResult(name, args, result);
+      recordToolCall("mcp", name, args, result); // DLT Cafe: for Dev chat bug reports
       return { ok: true, result };
     }
     return { ok: false, error: `Unknown MCP bridge kind: ${req.kind}` };

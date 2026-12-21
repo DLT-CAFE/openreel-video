@@ -5,6 +5,7 @@ import { ToastContainer } from "./components/Toast";
 import { MobileBlocker } from "./components/MobileBlocker";
 import { WelcomeScreen } from "./components/welcome";
 import { CarouselHost } from "./components/dltcafe/carousel/CarouselStudio"; // DLT Cafe
+import { DevChatHost } from "./components/dltcafe/dev/DevChat"; // DLT Cafe
 import { RecoveryDialog } from "./components/welcome/RecoveryDialog";
 import { useUIStore } from "./stores/ui-store";
 import { useProjectStore } from "./stores/project-store";
@@ -169,6 +170,7 @@ function App() {
       <MobileBlocker />
       <PairFromLink />{/* DLT Cafe: pairing links from `openreel-mcp pair` */}
       <CarouselHost />{/* DLT Cafe: the carousel studio, over everything while a carousel is open */}
+      <DevChatHost />{/* DLT Cafe: Dev chat (⌘⇧D), only where the source checkout exists */}
       {isSharePage ? (
         <Suspense fallback={<LoadingSpinner message="Loading shared video..." />}>
           <SharePage shareId={params.shareId!} />

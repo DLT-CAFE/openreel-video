@@ -16,6 +16,12 @@ contextBridge.exposeInMainWorld("openreel", {
     // Agent exports: pick/check the destination (inside home, folder created, never overwrites).
     exportPath: (args: { outputPath?: string; projectName: string; ext: string; suffix?: string }) => ipcRenderer.invoke("dltcafe:export:path", args),
     exportStat: (p: string) => ipcRenderer.invoke("dltcafe:export:stat", { path: p }),
+    // Dev chat: main-process log, a screenshot of this window, app version.
+    dev: {
+      mainLog: (lines?: number) => ipcRenderer.invoke("dltcafe:dev:mainLog", lines ? { lines } : undefined),
+      capture: () => ipcRenderer.invoke("dltcafe:dev:capture"),
+      appInfo: () => ipcRenderer.invoke("dltcafe:dev:appInfo"),
+    },
     // Claude Code / Codex chat agents (the CLI runs in the main process).
     agents: {
       api: (method: "GET" | "POST", rel: string, body?: unknown) => ipcRenderer.invoke("dltcafe:agents:api", { method, rel, body }),
