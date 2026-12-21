@@ -3,6 +3,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { handleStylesRequest, STYLES_PREFIX } from "./dltcafe-styles"; // DLT Cafe: creator styles
 import { CAROUSEL_PREFIX, handleCarouselRequest } from "./dltcafe-carousel"; // DLT Cafe: carousels, brands
+import { handleQuotesRequest, QUOTES_PREFIX } from "./dltcafe-quotes"; // DLT Cafe: Quotes batches
 
 const SCHEME = "app";
 
@@ -29,6 +30,7 @@ export function handleAppScheme(rendererRoot: string): void {
     if (pathname === "/motion") pathname = "/index.html";
     if (pathname.startsWith(STYLES_PREFIX)) return handleStylesRequest(request, pathname); // DLT Cafe
     if (pathname.startsWith(CAROUSEL_PREFIX)) return handleCarouselRequest(request, pathname); // DLT Cafe
+    if (pathname.startsWith(QUOTES_PREFIX)) return handleQuotesRequest(request, pathname); // DLT Cafe
 
     const root = path.normalize(rendererRoot);
     const resolved = path.normalize(path.join(root, pathname));

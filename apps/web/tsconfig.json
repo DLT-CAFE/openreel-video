@@ -17,6 +17,8 @@
       "@openreel/review/*": ["../../packages/review/src/*"],
       "@openreel/carousel": ["../../packages/carousel/src/index.ts"],
       "@openreel/carousel/*": ["../../packages/carousel/src/*"],
+      "@openreel/quotes": ["../../packages/quotes/src/index.ts"],
+      "@openreel/quotes/*": ["../../packages/quotes/src/*"],
       "@openreel/ui": ["../../packages/ui/src/index.ts"],
       "@openreel/ui/*": ["../../packages/ui/src/*"]
     }

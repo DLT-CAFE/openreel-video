@@ -33,6 +33,7 @@ import { buildStylesIndex, contentType, readStylesRoot, resolveStyleFile, writeS
 import { handleAgentApi } from "./cli-agents/api";
 import { subscribe as subscribeAgentRun } from "./cli-agents/runner";
 import { handleCarouselApi, WRITE_METHODS } from "./carousel/api"; // DLT Cafe: carousels, brands
+import { handleQuotesApi, MAX_EXPORT_BYTES } from "./quotes/api"; // DLT Cafe: Quotes batches
 
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
 const HELLO_TIMEOUT_MS = 5_000;
@@ -84,6 +85,24 @@ function sendJson(res: ServerResponse, status: number, payload: unknown, headers
   const body = JSON.stringify(payload);
   res.writeHead(status, { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(body), ...headers });
   res.end(body);
+}
+
+function readBytes(req: IncomingMessage, max = MAX_BODY_BYTES): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks: Buffer[] = [];
+    req.on("data", (chunk: Buffer) => {
+      size += chunk.length;
+      if (size > max) {
+        reject(new Error("Request body too large"));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => resolve(Buffer.concat(chunks)));
+    req.on("error", reject);
+  });
 }
 
 function readBody(req: IncomingMessage): Promise<string> {
@@ -285,6 +304,32 @@ export function startHub(options: HubOptions): Promise<RunningHub> {
     else sendFile(req, res, reply.file, { ...headers, "Access-Control-Allow-Origin": "*" });
   };
 
+  // DLT Cafe: Quotes batches for a paired browser tab: /quotes/k/<pairing code>/<api path>.
+  // Same rules as carousels: reads need the pairing code; writes also need an allowed Origin.
+  const serveQuotes = async (req: IncomingMessage, res: ServerResponse, key: string, rel: string, url: URL, origin: string | undefined): Promise<void> => {
+    const headers: Record<string, string> = {
+      "Cross-Origin-Resource-Policy": "cross-origin",
+      "Cache-Control": "no-store",
+      ...(origin && origins.has(origin) ? { "Access-Control-Allow-Origin": origin, Vary: "Origin" } : {}),
+    };
+    const method = req.method ?? "GET";
+    if (method === "OPTIONS") {
+      res.writeHead(204, { ...headers, "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE", "Access-Control-Allow-Headers": "Content-Type" }).end();
+      return;
+    }
+    if (!tokenMatches(key, state.pairToken)) {
+      sendJson(res, 401, { error: "Pair this tab first (Settings > MCP)" }, headers);
+      return;
+    }
+    if (WRITE_METHODS.has(method) && (!origin || !origins.has(origin))) {
+      sendJson(res, 403, { error: "Forbidden origin" }, headers);
+      return;
+    }
+    const reply = await handleQuotesApi(method, rel, url.searchParams, () => readBody(req), () => readBytes(req, MAX_EXPORT_BYTES));
+    if ("json" in reply) sendJson(res, reply.status, reply.json, headers);
+    else sendFile(req, res, reply.file, headers);
+  };
+
   // DLT Cafe: Claude Code / Codex chat agents for a paired browser tab: /agents/k/<pairing code>/<status|connect|runs…>.
   // Starting a CLI runs code on this computer, so every request needs the pairing code AND an allowed Origin.
   const serveAgents = async (req: IncomingMessage, res: ServerResponse, key: string, rel: string, origin: string | undefined): Promise<void> => {
@@ -347,6 +392,11 @@ export function startHub(options: HubOptions): Promise<RunningHub> {
       const cm = /^\/carousel\/k\/([^/]+)\/(.*)$/.exec(url.pathname);
       if (cm) {
         await serveCarousel(req, res, decodeURIComponent(cm[1]), cm[2], url, origin);
+        return;
+      }
+      const qm = /^\/quotes\/k\/([^/]+)\/(.*)$/.exec(url.pathname);
+      if (qm) {
+        await serveQuotes(req, res, decodeURIComponent(qm[1]), qm[2], url, origin);
         return;
       }
       const am = /^\/agents\/k\/([^/]+)\/(.*)$/.exec(url.pathname);

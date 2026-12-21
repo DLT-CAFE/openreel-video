@@ -344,6 +344,9 @@ importers:
       '@openreel/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@openreel/quotes':
+        specifier: workspace:*
+        version: link:../../packages/quotes
       '@openreel/review':
         specifier: workspace:*
         version: link:../../packages/review
@@ -669,6 +672,15 @@ importers:
       ws:
         specifier: ^8.18.0
         version: 8.18.3
+
+  packages/quotes:
+    devDependencies:
+      typescript:
+        specifier: ^5.4.5
+        version: 5.9.3
+      vitest:
+        specifier: ^1.6.0
+        version: 1.6.1(@types/node@20.19.41)(@vitest/ui@1.6.1)(jsdom@24.1.3)
 
   packages/review:
     dependencies:

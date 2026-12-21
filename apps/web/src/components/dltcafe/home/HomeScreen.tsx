@@ -3,7 +3,7 @@
 // and the full project library (archive, recently deleted).
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  Archive, ArrowRight, BadgeCheck, Clapperboard, Images, Clock, FolderKanban, House, LayoutTemplate, Monitor, Moon, Palette, Plus, Search, Settings, Smartphone, Square, Sun, SunMoon, Trash2,
+  Archive, ArrowRight, BadgeCheck, Clapperboard, Quote, RectangleVertical, Images, Clock, FolderKanban, House, LayoutTemplate, Monitor, Moon, Palette, Plus, Search, Settings, Smartphone, Square, Sun, SunMoon, Trash2,
 } from "lucide-react";
 import { BrandMark } from "../brand/BrandMark";
 import { BRAND } from "../../../dltcafe-brand";
@@ -15,16 +15,18 @@ import { useCreatorStyles } from "../../../services/dltcafe/creator-styles";
 import { ProjectsView, type ProjectsMode } from "./ProjectsView";
 import { StyleGallery } from "../styles/StyleGallery";
 import { CarouselsView } from "../carousel/CarouselsView";
+import { QuotesView } from "../quotes/QuotesView";
 import { BrandLibrary } from "../brand/BrandLibrary";
 import { toast } from "../../../stores/notification-store";
 import { DRAG_STYLE, NO_DRAG_STYLE, type EditorChrome } from "../../editor/shell/editor-chrome";
 
-export type HomeSection = "home" | "projects" | "carousels" | "brands" | "styles" | "shorts" | "templates" | "archived" | "trash";
+export type HomeSection = "home" | "projects" | "carousels" | "quotes" | "brands" | "styles" | "shorts" | "templates" | "archived" | "trash";
 
 const FORMATS = [
   { id: "vertical", label: "Vertical", hint: "Reels, TikTok, Shorts", width: 1080, height: 1920, icon: Smartphone },
   { id: "horizontal", label: "Horizontal", hint: "YouTube, web", width: 1920, height: 1080, icon: Monitor },
   { id: "square", label: "Square", hint: "Feed posts", width: 1080, height: 1080, icon: Square },
+  { id: "portrait", label: "Portrait 4:5", hint: "Instagram feed", width: 1080, height: 1350, icon: RectangleVertical },
 ] as const;
 
 export const HomeScreen: React.FC<{
@@ -91,6 +93,7 @@ export const HomeScreen: React.FC<{
     { id: "home", label: "Home", icon: House },
     { id: "projects", label: "Projects", icon: FolderKanban, count: counts.projects },
     { id: "carousels", label: "Carousels", icon: Images },
+    { id: "quotes", label: "Quotes", icon: Quote },
     { id: "brands", label: "Brands", icon: BadgeCheck },
     { id: "styles", label: "Creator styles", icon: Palette, count: styleCount || undefined },
     ...(shortsCount ? [{ id: "shorts" as const, label: "Shorts Studio", icon: Clapperboard, count: shortsCount }] : []),
@@ -158,7 +161,7 @@ export const HomeScreen: React.FC<{
             ) : section === "home" ? (
               <>
                 <Section title="Start something new">
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
                     {FORMATS.map((f) => (
                       <button key={f.id} type="button" onClick={() => create(f)} aria-label={`New ${f.label} project`}
                         className="group flex items-center gap-3 rounded-xl border border-border bg-bg-1 p-4 text-left transition hover:-translate-y-0.5 hover:border-accent/50 hover:shadow-md">
@@ -189,6 +192,9 @@ export const HomeScreen: React.FC<{
                 <Section title="Recent projects" action={counts.projects > 8 ? { label: "All projects", onClick: () => setSection("projects") } : undefined} icon={Clock}>
                   {loading ? <p className="text-[12px] text-fg-muted">Loading projects…</p> : <ProjectsView mode="all" projects={projects} reload={reload} onOpen={open} limit={8} openingId={openingId} />}
                 </Section>
+                <Section title="Quotes" action={{ label: "All batches", onClick: () => setSection("quotes") }} icon={Quote}>
+                  <QuotesView limit={5} />
+                </Section>
                 <Section title="Carousels" action={{ label: "All carousels", onClick: () => setSection("carousels") }} icon={Images}>
                   <CarouselsView limit={6} compact />
                 </Section>
@@ -199,6 +205,10 @@ export const HomeScreen: React.FC<{
             ) : section === "carousels" ? (
               <Section title="Carousels" subtitle="Instagram carousels made with carousel-studio: open one to edit its slides, notes and caption.">
                 <CarouselsView />
+              </Section>
+            ) : section === "quotes" ? (
+              <Section title="Quotes" subtitle="Batches of 4:5 quote posts (Word Build V3): brief, review, approve, export.">
+                <QuotesView />
               </Section>
             ) : section === "brands" ? (
               <Section title="Brands" subtitle="Each venture's brand folder: doc, colours, logos, photos, characters, carousel styles and inspiration.">

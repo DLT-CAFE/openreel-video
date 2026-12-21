@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@openreel/carousel": "workspace:*",
+    "@openreel/quotes": "workspace:*",
     "@openreel/review": "workspace:*",
     "@astryxdesign/core": "^0.1.1",
     "@astryxdesign/theme-neutral": "^0.1.1",

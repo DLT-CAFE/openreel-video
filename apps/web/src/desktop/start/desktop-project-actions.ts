@@ -13,6 +13,7 @@ export const DESKTOP_FORMATS: NewProjectFormat[] = [
   { id: "vertical", label: "Vertical", width: 1080, height: 1920, frameRate: 30 },
   { id: "horizontal", label: "Horizontal", width: 1920, height: 1080, frameRate: 30 },
   { id: "square", label: "Square", width: 1080, height: 1080, frameRate: 30 },
+  { id: "portrait", label: "Portrait 4:5", width: 1080, height: 1350, frameRate: 30 }, // DLT Cafe
 ];
 
 export function startNewProject(format: NewProjectFormat): void {
