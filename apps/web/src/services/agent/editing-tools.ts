@@ -212,7 +212,7 @@ export async function executeEditingTool(name: string, args: Record<string, unkn
       }
       if (preset.transition) {
         if (!args.nextClipId) throw new Error("A transition preset requires nextClipId");
-        const result = await executeEditingTool("add_transition", { clipAId: args.clipId, clipBId: args.nextClipId, transitionType: preset.transition.type, duration: preset.transition.duration, params: preset.transition.params }, host);
+        const result = await executeEditingTool("add_transition", { clipAId: args.clipId, clipBId: args.nextClipId, transitionType: preset.transition.type, duration: preset.transition.duration }, host); // DLT Cafe: transition/add ignores params, and add_transition now rejects unknown fields
         // Earlier preset effects may already have changed this draft. Recovery
         // is reserved for a rejected preflight with no mutations at all.
         if (!result.ok) return { ...result, error: result.error ? { ...result.error, recoverable: false } : undefined };

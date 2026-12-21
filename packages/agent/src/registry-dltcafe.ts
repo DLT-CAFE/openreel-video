@@ -6,6 +6,7 @@
 import type { RegisteredTool } from "./registry";
 import { CAROUSEL_TOOLS } from "./registry-dltcafe-carousel";
 import { RENDER_TOOLS } from "./registry-dltcafe-render";
+import { TEXT_TOOLS } from "./registry-dltcafe-text";
 import type { JSONSchema, ToolResult } from "./types";
 import type { Project } from "@openreel/core/types/project";
 import {
@@ -552,3 +553,5 @@ DLTCAFE_TOOLS.push(...CAROUSEL_TOOLS);
 
 // Render/export/keying tools (registry-dltcafe-render.ts); they replace the upstream tools of the same name.
 DLTCAFE_TOOLS.push(...RENDER_TOOLS);
+// Strict text tools: replace upstream create_text_clip / update_text_clip (position fix).
+DLTCAFE_TOOLS.push(...TEXT_TOOLS);

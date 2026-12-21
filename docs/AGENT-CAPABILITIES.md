@@ -2,7 +2,7 @@
 
 # OpenReel Agent — Capability Reference
 
-The agent exposes **348 tools** spanning read/observe, project, track, clip, transform, effect, color, speed, audio, subtitle, keyframe, transition, marker, text and graphics domains — plus `execute_action` and `batch_actions` escape hatches for any capability without a dedicated tool.
+The agent exposes **353 tools** spanning read/observe, project, track, clip, transform, effect, color, speed, audio, subtitle, keyframe, transition, marker, text and graphics domains — plus `execute_action` and `batch_actions` escape hatches for any capability without a dedicated tool.
 
 ## Tools
 
@@ -308,7 +308,8 @@ The agent exposes **348 tools** spanning read/observe, project, track, clip, tra
 - **set_clip_pitch_correction** — Toggle pitch correction on speed changes.
 - **set_speed_ramp** — Set speed keyframes / freeze frames / pitch.
 - **set_clip_stabilization** — Set clip stabilization settings.
-- **set_clip_chroma_key** — Set green-screen / chroma-key settings.
+- **set_clip_chroma_key** — Key out a colour (green screen) on a video or image clip, in preview and export. chromaKey fields: enabled, keyColor, tolerance, edgeSoftness, spillSuppression. keyColor "#RRGGBB" or {r,g,b} 0..1 (sample it with sample_key_color). tolerance 0..1: distance from the key colour (in units of the key's saturation) that is fully removed — 0.4-0.6 suits most green screens. edgeSoftness 0..1: soft edge width each side. spillSuppression 0..1: removes green fringe from the subject. Fields you leave out keep the clip's current values. Returns the clip's key as stored.
+- **sample_key_color** (read-only) — Eyedropper: the colour of a clip's source frame at clip-relative time (seconds) and position x, y (0..1 of the frame, default 0.05, 0.05 = near the top-left corner), averaged over 5x5 pixels. Returns {r,g,b} (0..1) and hex, ready for set_clip_chroma_key keyColor.
 
 ## transform
 - **set_clip_transform** — Update an existing main-timeline clip's static transform. position is a pixel offset from canvas center; scale uses 1 = 100%; rotation is degrees; opacity is 0..1. Partial nested updates are safely merged, so {scale:{x:1.2,y:1.2}} performs a 120% zoom without resetting position.
@@ -357,8 +358,8 @@ The agent exposes **348 tools** spanning read/observe, project, track, clip, tra
 - **update_marker** — Update a marker.
 
 ## text
-- **create_text_clip** — Create a text overlay that renders immediately. Pass { clip: { text, startTime, duration, style?, trackId? } }. A text track is created automatically if needed.
-- **update_text_clip** — Update a text overlay clip's content/style/animation/transform. Pass { clipId, updates: { text?, style?, animation?, transform? } }. Renders immediately.
+- **create_text_clip** — Create a text overlay. Pass { clip: { text, startTime?, duration?, trackId?, style?, animation?, position? | positionPx? | transform? } }. position is the text centre as a fraction of the frame (0.5,0.5 = middle); positionPx is in project pixels. Unknown fields are rejected. Returns the clip's new state.
+- **update_text_clip** — Change a text overlay. Pass { clipId, updates: { text?, style?, animation?, position? | positionPx? | transform? } }. position is the text centre as a fraction of the frame (0.5,0.5 = middle); positionPx is in project pixels; a partial position or transform keeps the rest. Unknown fields are rejected. Returns the clip's new state.
 - **remove_text_clip** (destructive) — Remove a text overlay clip. Engine-aware so the preview and export stop rendering it.
 
 ## graphics
@@ -382,8 +383,13 @@ The agent exposes **348 tools** spanning read/observe, project, track, clip, tra
 - **run_motion_render_queue** (expensive) — Render every queued (or previously failed) item in the motion render queue sequentially and return per-item outcomes (data.outcomes: itemId, status, encodedFormat, filename, error). Items whose cancel was requested are skipped as 'canceled'. Expensive — requires confirmation.
 - **list_motion_render_queue** (read-only) — List the current motion render queue items (data.items with itemId, compositionId, format, status, progress, and any range/resolutionScale/filename/error).
 - **cancel_motion_render_item** — Cancel a queued or in-progress motion render queue item by itemId. A queued item is canceled immediately; a rendering item stops at the next frame boundary. Returns whether the item was found.
-- **export_video** (expensive) — Render the whole project to a local video file (format: mp4|webm|mov, default mp4) and return its local result metadata. Expensive — requires confirmation.
+- **preview_frame** (read-only) — See the finished composite at a time: every track, text, shape, chroma key and background, rendered by the export engine (so it matches the exported file). Returns a PNG image. time in seconds; maxSize caps the long side (default 1080). For a multicam group pass {groupId, timeMs} instead.
+- **export_video** (expensive) — Render the project to a video file in a named folder and return {path, bytes, durationSec, width, height, fps, codec, jobId}. Options: format, codec, resolution, fps, bitrate, quality, range {in,out}, outputPath, wait. With wait:false it returns a jobId at once; poll get_export_status, stop with cancel_export. One export at a time. Expensive — requires confirmation.
 - **export_audio** (expensive) — Render the project audio to a local file (format: mp3|wav|aac|flac|ogg, default wav) and return its local result metadata. Expensive — requires confirmation.
+- **get_export_status** (read-only) — Progress of an export_video job: {jobId, status running|done|failed|cancelled, phase, progress %, currentFrame, totalFrames, elapsedSec, result {path,…} when done, error}. jobId defaults to the running (or last) job.
+- **cancel_export** — Stop the running export_video job. Nothing is written.
+- **preview_contact_sheet** (read-only) — Render several times (up to 12, in seconds) into one labelled grid image, for checking a whole edit in one look.
+- **export_frame** — Save the full-size composite at a time to an image file (png|jpg|webp, default png) and return its path. outputPath as export_video.
 
 ## multicam
 - **get_project_manifest** (read-only) — Return the exact openreel-multicam/v1 manifest for a camera group, including participants, camera subjects, sync reference, and hard constraints.
@@ -393,7 +399,6 @@ The agent exposes **348 tools** spanning read/observe, project, track, clip, tra
 - **annotate_segment** — Attach a concise planning note to a bounded multicam time range without modifying cached analysis.
 - **get_edit_summary** (read-only) — Summarize shots, layouts, pending cut review, annotations, and top deterministic social candidates.
 - **override_cut** (destructive) — Accept, reject, nudge by at most 2 seconds, or assign a valid manifest camera to one generated cut.
-- **preview_frame** (read-only, expensive) — Render a frame at a bounded millisecond time for visual inspection of the current multicam edit.
 
 ## Capability manifest (enums + parameter ranges)
 
