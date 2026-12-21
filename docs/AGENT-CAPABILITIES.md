@@ -2,7 +2,7 @@
 
 # OpenReel Agent — Capability Reference
 
-The agent exposes **353 tools** spanning read/observe, project, track, clip, transform, effect, color, speed, audio, subtitle, keyframe, transition, marker, text and graphics domains — plus `execute_action` and `batch_actions` escape hatches for any capability without a dedicated tool.
+The agent exposes **355 tools** spanning read/observe, project, track, clip, transform, effect, color, speed, audio, subtitle, keyframe, transition, marker, text and graphics domains — plus `execute_action` and `batch_actions` escape hatches for any capability without a dedicated tool.
 
 ## Tools
 
@@ -10,9 +10,7 @@ The agent exposes **353 tools** spanning read/observe, project, track, clip, tra
 ## read
 - **get_editor_state** (read-only) — Project settings, durations, and counts.
 - **list_media** (read-only) — Media library items (blob-free).
-- **list_tracks** (read-only) — All timeline tracks.
 - **list_clips** (read-only) — Compact clip list. Optional filters: trackIndex, fromSec, toSec; paginate huge timelines with offset/limit.
-- **get_clip** (read-only) — Full detail for one clip by id.
 - **get_capabilities** (read-only) — Valid enums + parameter ranges.
 - **get_creation_capabilities** (read-only) — Agent-native creation vocabulary, supported editable 3D object/material/environment kinds, and the preferred create/sync/preview/edit workflow.
 - **get_creation_history** (read-only) — List recent persisted creation operations (asset/scene/camera/scene-object/animation upserts and removals) with their source, label, and target ids — for agent review panels, audit, and undo planning. Optional sceneId filter and limit (default 50).
@@ -45,6 +43,33 @@ The agent exposes **353 tools** spanning read/observe, project, track, clip, tra
 - **list_carousel_requests** (read-only) — Work waiting for you from Cafe Content: carousels made from a brief whose slides need writing (brief.status waiting: write each slide's text with update_carousel_slide following the carousel-studio skill, render, then update_carousel brief.status done), and brand style requests from inspiration boards.
 - **get_carousel** (read-only) — A carousel in full: the document (slides in order, brand, style, caption, brief), every slide's editable fields (key, label, type, value, scope; live slides: data-edit marks, loop length, theme colours; static: plan.json fields and brand colour roles), the brand palette colour fields accept, warnings, undo history and open review notes per slide.
 - **get_carousel_slide_code** (read-only) — The slide's code: a live slide's HyperFrames HTML (src/<id>.html; parts carry data-edit attributes, see the carousel-studio skill), or a static style's template for this run (shared by every slide).
+
+## track
+- **list_tracks** (read-only) — All timeline tracks, top first. clipCount counts everything on the track (media clips and overlays); mediaClipCount and overlayCounts break it down.
+- **add_track** — Add a track (video|audio|image|text|graphics).
+- **duplicate_track** — Duplicate a timeline-backed video, image, or audio track with fresh track, clip, and transition identities. Inserts the copy after the source unless position is supplied.
+- **remove_track** (destructive) — Remove a track and its clips.
+- **rename_track** — Rename a track.
+- **reorder_track** — Move a track to a new stacking position (0 = top of the timeline / front-most).
+- **lock_track** — Lock/unlock a track.
+- **hide_track** — Show/hide a track.
+- **mute_track** — Mute/unmute a track.
+- **solo_track** — Solo/unsolo a track.
+- **consolidate_track** — Close gaps on a track.
+
+## clip
+- **get_clip** (read-only) — Full detail for one item on the timeline by id: a media clip, or a text, shape, SVG or sticker overlay (kind says which; text includes positionPx).
+- **add_clip** — Add a media clip to a track at a time.
+- **remove_clip** (destructive) — Remove a clip.
+- **move_clip** — Move a clip to a new start time / track.
+- **trim_clip** — Trim an existing main-timeline clip by setting either or both source-media inPoint/outPoint values in seconds. Read the current values with get_clip first.
+- **split_clip** — Split an existing main-timeline clip at an absolute timeline time in seconds. The time must fall strictly inside the clip's startTime..startTime+duration range.
+- **ripple_delete_clip** (destructive) — Delete a clip and close the gap.
+- **slip_clip** — Slip a clip's source by delta.
+- **slide_clip** — Slide a clip by delta.
+- **roll_edit** — Roll the edit point between two clips.
+- **trim_to_playhead** — Trim a clip's start/end to a time.
+- **close_gap** — Close the gap before a clip.
 
 ## motion
 - **rig_humanoid_model** (expensive) — Run the desktop Blender rigging backend to create or repair a humanoid armature for a GLB/glTF model and export a rigged GLB. Use inspect_3d_model first to confirm meshes/armature/animations. Provide modelUrl directly, or resolve an existing model with compositionId+layerId(+objectId), sceneId+creationObjectId, or assetId. outputPath is optional; when omitted the desktop backend writes a temporary GLB and returns outputUrl/outputPath. overwriteExisting=true replaces an existing armature; false preserves one when present.
@@ -241,7 +266,7 @@ The agent exposes **353 tools** spanning read/observe, project, track, clip, tra
 ## project
 - **create_project** — Create a new blank project and make it active. Call this first when starting from scratch. Defaults to 1920x1080 at 30fps.
 - **list_projects** (read-only) — List saved projects (id + name + modifiedAt). Use an id with open_project.
-- **open_project** — Open a saved project by id and make it active.
+- **open_project** — Open a saved project and make it active. id is the project id (as create_project and other tools return it) or a save id from list_projects.
 - **save_project** — Persist the active project so it can be reopened later.
 - **update_project_settings** — Update resolution/fps/etc.
 - **rename_project** — Rename the project.
@@ -269,18 +294,7 @@ The agent exposes **353 tools** spanning read/observe, project, track, clip, tra
 - **reply_carousel_note** — Answer a note (say what you changed, or ask); resolve: also mark it done.
 - **resolve_carousel_note** — Mark a carousel note done (or open again with reopen: true).
 - **export_carousel** — Write the post: numbered files in slide order (01.mp4, 02.png…) and caption.txt (caption + hashtags) into the brand's active/carousels/<carousel>/export/ (or <run>/export/ without a brand). Refuses while slides have no render unless force.
-
-## track
-- **add_track** — Add a track (video|audio|image|text|graphics).
-- **duplicate_track** — Duplicate a timeline-backed video, image, or audio track with fresh track, clip, and transition identities. Inserts the copy after the source unless position is supplied.
-- **remove_track** (destructive) — Remove a track and its clips.
-- **rename_track** — Rename a track.
-- **reorder_track** — Move a track to a new stacking position (0 = top of the timeline / front-most).
-- **lock_track** — Lock/unlock a track.
-- **hide_track** — Show/hide a track.
-- **mute_track** — Mute/unmute a track.
-- **solo_track** — Solo/unsolo a track.
-- **consolidate_track** — Close gaps on a track.
+- **duplicate_project** — Use a project as a template: copy it into a new project named `name` and open the copy (the source is not changed). Everything comes along: media, tracks, chroma keys, keyframes, text and background. Clip ids are kept, so pass textUpdates [{clipId, text}] to swap text in the same call (get ids from list_text_clips on the template). Returns the new project and its text clips.
 
 ## media
 - **import_media_from_url** — Download an image, video, or audio file from a public http(s) URL (e.g. a free stock library) and add it to the media library. Returns the mediaId to use with add_clip. Requires an open project.
@@ -288,19 +302,6 @@ The agent exposes **353 tools** spanning read/observe, project, track, clip, tra
 - **rename_media** — Rename a media item.
 - **import_media_from_path** — Import a local video, audio, or image file into the media library (desktop app only). The path must be absolute (or start with ~/) and sit inside an approved folder (default ~/DLT-Cafe; set OPENREEL_MEDIA_ROOTS to change). Allowed: mp4, mov, m4v, webm, mkv, wav, mp3, m4a, aac, flac, ogg, png, jpg, jpeg, webp, gif; max 4 GB. Returns the mediaId to use with add_clip. Requires an open project.
 - **set_carousel_slide_media** — Put an image or video (absolute path inside an approved folder) into a slide's slot: static styles: bg_file (background, default), subject_file (cut-out subject), flora (front layer), logo; live slides: an image/video data-edit slot (slot = its key; default the first that fits). Videos on live slides are cut to the slide's loop length (whole bars). Undoable; the slide is marked for re-render.
-
-## clip
-- **add_clip** — Add a media clip to a track at a time.
-- **remove_clip** (destructive) — Remove a clip.
-- **move_clip** — Move a clip to a new start time / track.
-- **trim_clip** — Trim an existing main-timeline clip by setting either or both source-media inPoint/outPoint values in seconds. Read the current values with get_clip first.
-- **split_clip** — Split an existing main-timeline clip at an absolute timeline time in seconds. The time must fall strictly inside the clip's startTime..startTime+duration range.
-- **ripple_delete_clip** (destructive) — Delete a clip and close the gap.
-- **slip_clip** — Slip a clip's source by delta.
-- **slide_clip** — Slide a clip by delta.
-- **roll_edit** — Roll the edit point between two clips.
-- **trim_to_playhead** — Trim a clip's start/end to a time.
-- **close_gap** — Close the gap before a clip.
 
 ## speed
 - **set_clip_speed** — Set an existing main-timeline clip's playback-speed multiplier (for example 0.5 = half speed, 2 = double speed); recomputes its duration. Use get_capabilities speed.range for limits.
@@ -361,6 +362,7 @@ The agent exposes **353 tools** spanning read/observe, project, track, clip, tra
 - **create_text_clip** — Create a text overlay. Pass { clip: { text, startTime?, duration?, trackId?, style?, animation?, position? | positionPx? | transform? } }. position is the text centre as a fraction of the frame (0.5,0.5 = middle); positionPx is in project pixels. Unknown fields are rejected. Returns the clip's new state.
 - **update_text_clip** — Change a text overlay. Pass { clipId, updates: { text?, style?, animation?, position? | positionPx? | transform? } }. position is the text centre as a fraction of the frame (0.5,0.5 = middle); positionPx is in project pixels; a partial position or transform keeps the rest. Unknown fields are rejected. Returns the clip's new state.
 - **remove_text_clip** (destructive) — Remove a text overlay clip. Engine-aware so the preview and export stop rendering it.
+- **list_text_clips** (read-only) — Every text overlay: id, text, timing, track and position (fraction and pixels), in timeline order. Use the ids with update_text_clip.
 
 ## graphics
 - **create_shape_clip** — Create a graphic/shape overlay that renders above the video and image tracks (e.g. a full-frame black scrim). Pass { clip: { shapeType?, startTime, duration, color?, opacity?, fullFrame?, trackId? } }.

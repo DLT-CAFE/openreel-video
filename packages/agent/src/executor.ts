@@ -2,6 +2,7 @@ import type { EditingHost } from "./host";
 import type { ToolResult } from "./types";
 import { getTool } from "./registry";
 import { resolveClipId } from "./serialize";
+import { snapshotIds, withStateAfterWrite } from "./state-after-write"; // DLT Cafe
 import { EXTRA_ACCEPTED_FIELDS } from "./schema-extras";
 
 /**
@@ -81,7 +82,9 @@ export async function executeTool(
   if (unknown) return unknown;
   const resolved = resolveRefs(args ?? {}, host);
   try {
-    return await tool.handler(resolved, host);
+    // DLT Cafe: writes return the new state (state-after-write.ts).
+    const before = tool.readOnly ? null : snapshotIds(host);
+    return withStateAfterWrite(tool, resolved, await tool.handler(resolved, host), host, before);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Tool execution failed";
     return { ok: false, summary: message, error: { code: "TOOL_ERROR", message } };

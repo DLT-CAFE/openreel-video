@@ -1290,7 +1290,7 @@ export class VideoEffectsEngine {
           tolerance: readEffectNumber(params.tolerance, 0.4),
           edgeSoftness: readEffectNumber(params.edgeSoftness, 0.1),
           spillSuppression: readEffectNumber(params.spillSuppression, 0.5),
-        });
+        }, width); // DLT Cafe: width lets the keyer clean the frame's edge rows
         break;
       }
       // Color grading filters

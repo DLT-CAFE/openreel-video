@@ -68,6 +68,14 @@ export function unknownIn(value: unknown, schema: JSONSchema, path = ""): string
     const objSchema = s.anyOf.find((x) => (x as { properties?: unknown }).properties);
     return objSchema ? unknownIn(value, objSchema, path) : null;
   }
+  const items = (schema as { items?: JSONSchema }).items;
+  if (Array.isArray(value) && items) {
+    for (let i = 0; i < value.length; i++) {
+      const nested = unknownIn(value[i], items, `${path}[${i}]`);
+      if (nested) return nested;
+    }
+    return null;
+  }
   if (!s.properties || !isRec(value)) return null;
   for (const key of Object.keys(value)) {
     const sub = s.properties[key];
@@ -149,7 +157,7 @@ function resolveTransform(host: EditingHost, existing: Rec | undefined, input: R
   return { transform: out };
 }
 
-function view(host: EditingHost, id: string) {
+export function textClipView(host: EditingHost, id: string) {
   const c = findTextClip(host, id);
   if (!c) return { id };
   const { width, height } = projectSize(host);
@@ -222,7 +230,7 @@ export const TEXT_TOOLS: RegisteredTool[] = [
         if (!result.success) return fail(result.error?.message ?? "text/create failed", result.error?.code ?? "ERROR");
         return ok(`Created text "${text}"`, { actionId: result.actionId });
       }
-      return ok(`Created text "${text}"${anim.animation ? ` (${anim.animation})` : ""}`, view(host, id));
+      return ok(`Created text "${text}"${anim.animation ? ` (${anim.animation})` : ""}`, textClipView(host, id));
     },
   },
   {
@@ -270,7 +278,7 @@ export const TEXT_TOOLS: RegisteredTool[] = [
         if (!result.success) return fail(result.error?.message ?? "text/update failed", result.error?.code ?? "ERROR");
       }
       const changed = Object.keys(updates).join(", ");
-      return ok(`Updated text (${changed})`, view(host, clipId));
+      return ok(`Updated text (${changed})`, textClipView(host, clipId));
     },
   },
 ];

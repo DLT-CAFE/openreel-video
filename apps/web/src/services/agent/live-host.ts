@@ -40,6 +40,8 @@ import type { Project } from "@openreel/core/types/project";
 import type { CapabilityManifest } from "@openreel/core/capabilities/manifest";
 import { useProjectStore } from "../../stores/project-store";
 import { insertTimelineOverlay } from "../../stores/project/insert-timeline-overlay";
+import { insertTextOverlay } from "../dltcafe/text-track-placement"; // DLT Cafe
+import { duplicateLibraryProject } from "../dltcafe/project-library"; // DLT Cafe
 import { checkForRecovery } from "../auto-save";
 import { inspectGltfModel } from "../../motion/model-inspection";
 import {
@@ -241,6 +243,20 @@ export class LiveEditorHost implements EditingHost {
   async openProject(id: string): Promise<ProjectRef> {
     const ok = await useProjectStore.getState().recoverFromAutoSave(id);
     if (!ok) throw new Error(`Could not open project (save id "${id}")`);
+    return projectRef(useProjectStore.getState().project);
+  }
+
+  // DLT Cafe: templates. Copies the newest save of a project and opens the copy.
+  async duplicateProject(name: string, sourceId?: string): Promise<ProjectRef> {
+    const store = useProjectStore.getState();
+    const open = store.hasOpenProject ? store.project.id : undefined;
+    const projectId = (sourceId ?? open ?? "").replace(/-slot-\d+$/, "");
+    if (!projectId) throw new Error("No project to copy: open one or pass sourceId");
+    if (projectId === open) await store.forceSave();
+    const newId = await duplicateLibraryProject(projectId, name);
+    if (!newId) throw new Error(`Could not copy project ${projectId}: it has no saves yet`);
+    const opened = await useProjectStore.getState().recoverFromAutoSave(`${newId}-slot-0`);
+    if (!opened) throw new Error(`Copied to ${newId} but could not open it`);
     return projectRef(useProjectStore.getState().project);
   }
 
@@ -587,7 +603,8 @@ export class LiveEditorHost implements EditingHost {
 
   async createTextOverlay(options: TextOverlayOptions): Promise<OverlayRef> {
     this.requireOpenProject();
-    const clip = await insertTimelineOverlay(
+    // DLT Cafe: text goes on text tracks (services/dltcafe/text-track-placement.ts).
+    const clip = await insertTextOverlay(
       options.startSec,
       options.durationSec,
       (trackId) =>

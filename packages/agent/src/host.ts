@@ -259,6 +259,12 @@ export interface EditingHost {
   openProject?(id: string): Promise<ProjectRef>;
   listProjects?(): Promise<readonly ProjectRef[]>;
   saveProject?(): Promise<ProjectRef>;
+  /**
+   * DLT Cafe: copy a saved project (default: the open one, saved first) into a new project named
+   * `name` and open the copy. Clip, track and text ids are kept, so a template's text can be
+   * swapped by id. `sourceId` is a project id or a save id.
+   */
+  duplicateProject?(name: string, sourceId?: string): Promise<ProjectRef>;
   importMediaFromUrl?(url: string, options?: { name?: string }): Promise<ImportedMediaRef>;
   /** DLT Cafe: import a file from an approved local folder (desktop host only). */
   importMediaFromPath?(path: string, options?: { name?: string }): Promise<ImportedMediaRef>;

@@ -35,3 +35,35 @@ describe("chroma key", () => {
     expect(normalizeChromaKey({ tolerance: 3 }).ok).toBe(false);
   });
 });
+
+describe("chroma key edges and shadows (DLT Cafe)", () => {
+  const ACCEPT = { ...GG, tolerance: 0.4 }; // the acceptance test's settings
+  it("keys dark, shadowed screen green at the clip's corners", () => {
+    expect(alphaOf([8, 65, 36], ACCEPT).a).toBe(0);
+    expect(alphaOf([13, 63, 40], ACCEPT).a).toBe(0);
+  });
+  it("still keeps near-black hair and dark clothes", () => {
+    for (const c of [[20, 20, 20], [30, 30, 35], [40, 32, 28], [60, 45, 38]] as [number, number, number][]) {
+      expect(alphaOf(c, ACCEPT).a, c.join(",")).toBe(255);
+    }
+  });
+  it("un-mixes the key from soft-edge pixels so hair edges don't go teal", () => {
+    // 50% dark-brown hair over the screen.
+    const hair = [50, 35, 30], key = [46, 164, 79];
+    const mix = hair.map((v, i) => Math.round((v + key[i]) / 2)) as [number, number, number];
+    const d = new Uint8ClampedArray([...mix, 255]);
+    chromaKeyPixels(d, ACCEPT);
+    expect(d[3]).toBeGreaterThan(0);
+    expect(d[3]).toBeLessThan(255);
+    expect(d[1]).toBeLessThanOrEqual(Math.max(d[0], d[2]) + 1); // no green cast left
+    expect(d[2]).toBeLessThan(80); // and no blue-teal cast
+  });
+  it("never leaves the frame's outer rows more opaque than the pixels inside", () => {
+    const w = 8, h = 8;
+    const d = new Uint8ClampedArray(w * h * 4);
+    for (let i = 0; i < w * h; i++) d.set([46, 164, 79, 255], i * 4);
+    for (let x = 0; x < w; x++) d.set([150, 140, 130, 255], x * 4); // an off-colour first row
+    chromaKeyPixels(d, ACCEPT, w);
+    for (let i = 0; i < w * h; i++) expect(d[i * 4 + 3]).toBe(0);
+  });
+});
