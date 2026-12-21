@@ -243,7 +243,7 @@ const RowEditor: React.FC<{ view: BatchView; item: QuoteItem; warnings: string[]
               onBlur={() => { if (phrasesOk && phraseList.join("\n") !== (item.phrases ?? []).join("\n")) save({ phrases: phraseList, timing: [] }); }} />
             {!phrasesOk && <span className="font-normal text-red-500">The scenes must hold exactly the script's words, in order.</span>}
           </Label>
-          <Label title="Timing" hint="seconds per scene; empty = reading pace (2.6 words/s) or the clip">
+          <Label title="Timing" hint="seconds per scene; empty = a word every 0.38 s without a voice or the clip">
             <textarea rows={6} className={`${area} font-mono`} value={timing} placeholder={readingTiming(phraseList.length ? phraseList : autoScenes).join(", ")} onChange={(e) => setTiming(e.target.value)}
               onBlur={() => {
                 const t = timing.split(/[,\s]+/).filter(Boolean).map(Number);

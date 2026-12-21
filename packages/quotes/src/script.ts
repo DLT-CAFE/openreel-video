@@ -3,6 +3,12 @@
 // scenes Word Build V3 animates, reading-pace timing, and the checks run across a batch.
 
 export const READING_WPS = 2.6;
+/**
+ * Without a voice track each headline word gets this long before the next one starts: the pace of
+ * the hand-timed reference (word_build_v3.py, 0.35-0.39 s a word), just under the 0.43 s entrance,
+ * so one word has nearly settled before the next arrives instead of several moving at once.
+ */
+export const BUILD_WORD_SECONDS = 0.38;
 
 /** Words as shown, punctuation kept on the word ("3am.", "Rent."). Curly quotes kept. */
 export function wordsOf(text: string): string[] {
@@ -142,8 +148,10 @@ export interface SceneOptions {
   /** Characters per headline line before it wraps (V3 shows 1-3 words per line). */
   readonly maxLineChars: number;
   readonly maxLines: number;
+  /** Words in one scene at most (the reference never shows more than five). */
+  readonly maxWords?: number;
 }
-export const DEFAULT_SCENE_OPTIONS: SceneOptions = { maxLineChars: 13, maxLines: 2 };
+export const DEFAULT_SCENE_OPTIONS: SceneOptions = { maxLineChars: 13, maxLines: 2, maxWords: 5 };
 
 const endsSentence = (w: string): boolean => /[.!?…]["'”’)]*$/.test(w);
 const endsClause = (w: string): boolean => /[,;:—–]["'”’)]*$/.test(w);
@@ -165,7 +173,9 @@ export function scenesFor(script: string, o: SceneOptions = DEFAULT_SCENE_OPTION
     if (lines.length) scenes.push(lines.join("|"));
     lines = [];
   };
+  const inScene = () => lines.reduce((n, l) => n + l.split(" ").length, 0) + line.length;
   for (const w of wordsOf(script)) {
+    if (o.maxWords && inScene() >= o.maxWords) closeScene();
     const len = [...line, w].join(" ").length;
     if (line.length && len > o.maxLineChars) {
       closeLine();
@@ -190,16 +200,17 @@ export function scenesMatchScript(scenes: readonly string[], script: string): bo
 }
 
 /**
- * Seconds per scene on a reading-pace clock: the words at about 2.6 per second, at least
+ * Seconds per scene when there's no voice to follow: a word every 0.38 s, at least
  * 1.1 s a scene, a little longer at sentence ends, the last scene held. With `fitTo` (an actor clip or voice track) the whole is scaled to it.
  */
 export function readingTiming(scenes: readonly string[], opts: { wps?: number; fitTo?: number } = {}): number[] {
-  const wps = opts.wps ?? READING_WPS;
+  // A word every BUILD_WORD_SECONDS plus the 0.53 s settle at the scene's end; `wps` overrides it.
+  const per = opts.wps ? 1 / opts.wps : BUILD_WORD_SECONDS;
   const out = scenes.map((s, i) => {
     const words = wordsOf(s.replace(/\|/g, " "));
     const last = words[words.length - 1] ?? "";
-    // Tuned on the Money and Dreams reference posts (2.15 s for five words, 1.1 s for "Rent.").
-    let t = Math.max(1.1, 0.25 + words.length / wps) + (endsSentence(last) ? 0.1 : endsClause(last) ? 0.05 : 0);
+    // A one-word scene still holds 1.1 s ("Rent." in the Money and Dreams reference).
+    let t = Math.max(1.1, 0.53 + words.length * per) + (endsSentence(last) ? 0.1 : endsClause(last) ? 0.05 : 0);
     if (i === scenes.length - 1) t += 0.8; // hold the last scene
     return Math.round(t * 100) / 100;
   });

@@ -193,12 +193,18 @@ export function layoutCover(hook: string, body: string, measure: Measure): Cover
   let lines = wrap(hookWords, C.maxWidth / C.maxScale, (t) => ink(t).wide);
   let scale: number = Math.min(C.maxScale, C.maxWidth / Math.max(...lines.map((l) => ink(l).wide), 1));
   // Too many lines: try smaller type (wider lines) until three fit or the minimum is reached.
+  const natural = scale;
   while (lines.length > 3 && scale > C.minScale) {
     scale = Math.max(C.minScale, scale * 0.92);
     lines = wrap(hookWords, C.maxWidth / scale, (t) => ink(t).wide);
     scale = Math.min(scale, C.maxWidth / Math.max(...lines.map((l) => ink(l).wide), 1));
   }
-  const hookLines = lines.map((text, j) => ({ text, x: C.x + ink(text).left * scale, y: C.baseline + j * C.step, scale }));
+  // posts.py keeps lines 166 px apart at its own size. Type shrunk to fit more lines closes up
+  // with it, at the motion's spacing for that size: 194 px a 200 px line when descenders sit above
+  // the next line (g y p q j), 166 px when they don't.
+  const descenders = lines.slice(0, -1).some((l) => /[gypqj]/.test(l));
+  const step = scale < natural ? Math.min(C.step, (descenders ? V3.head.stepDescender : V3.head.step) * scale) : C.step;
+  const hookLines = lines.map((text, j) => ({ text, x: C.x + ink(text).left * scale, y: C.baseline + j * step, scale }));
   const hookBottom = (hookLines[hookLines.length - 1]?.y ?? C.baseline) + 45 * scale;
   const upper = body.toUpperCase().split(/\s+/).filter(Boolean);
   const bodyTop = Math.max(C.bodyTop, hookBottom + 40);

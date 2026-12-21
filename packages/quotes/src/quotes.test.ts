@@ -80,11 +80,15 @@ describe("scripts", () => {
     expect(scenes).toContain("Rent.");
     expect(scenes).toContain("Food.");
     for (const s of scenes) expect(s.split("|").length).toBeLessThanOrEqual(2);
+    for (const s of scenes) expect(s.split(/[|\s]+/).length).toBeLessThanOrEqual(5);
+    // "So I hid the|letters and" was six words: too many building at once.
+    expect(scenesFor("So I hid the letters and smiled at work.").every((s) => s.split(/[|\s]+/).length <= 5)).toBe(true);
   });
 
-  it("times scenes on a reading-pace clock, or fits them to a clip", () => {
+  it("without a voice, gives each word 0.38 s so one settles before the next; or fits them to a clip", () => {
     const t = readingTiming(["I just want|to sleep", "again.", "Rent."]);
-    expect(t[0]).toBeCloseTo(2.17, 2); // reference: 2.15
+    expect(t[0]).toBeCloseTo(2.43, 2); // 5 words x 0.38 + 0.53 settle (word_build_v3.py: 0.35-0.39 s a word)
+    expect((t[0]! - 0.53) / 5).toBeGreaterThanOrEqual(0.38 - 1e-9);
     expect(t[1]).toBeCloseTo(1.2, 2); // reference: 1.35
     expect(t[2]).toBeCloseTo(2.0, 2); // "Rent." 1.1 + the 0.8 s hold of the last scene
     const fit = readingTiming(["a b", "c d."], { fitTo: 10 });
@@ -210,6 +214,16 @@ describe("Word Build V3 layout", () => {
     expect(c.body[0]!.y).toBeGreaterThan(c.hookBottom);
     const long = layoutCover("This is a very long opening sentence that goes on and on and will never fit on the cover however small it gets, honestly.", body, fake);
     expect(long.fits).toBe(false);
+  });
+
+  it("closes the cover's line spacing up when the hook is shrunk to fit more lines", () => {
+    const full = layoutCover("Rent due. Pay now.", "", fake);
+    expect(full.hook[1]!.y - full.hook[0]!.y).toBe(V3.cover.step); // posts.py: 166 px at its own size
+    const shrunk = layoutCover("I used to think being good with money meant never needing help.", "", fake);
+    const gap = shrunk.hook[1]!.y - shrunk.hook[0]!.y;
+    expect(shrunk.hook[0]!.scale).toBeLessThan(full.hook[0]!.scale);
+    expect(gap).toBeLessThan(V3.cover.step);
+    expect(gap).toBeCloseTo(V3.head.stepDescender * shrunk.hook[0]!.scale, 3); // "being good" has descenders
   });
 
   it("fades in from cream, crossfades through the photos and ends on cream, as posts.py does", () => {
