@@ -5,11 +5,12 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Check, CheckCheck, Copy, LayoutGrid, Lock, RotateCcw, Rows3, Trash2, X, XCircle } from "lucide-react";
 import {
-  BACKGROUNDS, LOCKABLE, PRESENTER_MODES, isFinalApproved, isScriptApproved, readingTiming, scenesFor, scenesMatchScript, speakability, splitHook, wordsOf,
+  BACKGROUNDS, LOCKABLE, PRESENTER_MODES, isFinalApproved, shapeOf, isScriptApproved, readingTiming, scenesFor, scenesMatchScript, speakability, splitHook, wordsOf,
   type LockableField, type QuoteItem,
 } from "@openreel/quotes";
 import { useQuotesStore, type BatchView, type BulkAction } from "../../../services/dltcafe/quotes/quotes-api";
 import { CoverThumb, V3Preview, type PreviewInfo } from "./V3Preview";
+import { modelsSummary } from "./ModelsPanel";
 import { Label } from "./BriefPanel";
 
 const field = "h-8 rounded-md border border-border bg-bg px-2 text-[12px] focus:border-accent focus:outline-none";
@@ -203,7 +204,13 @@ const RowEditor: React.FC<{ view: BatchView; item: QuoteItem; warnings: string[]
           <span className={`ml-auto rounded px-1.5 py-0.5 text-[11px] ${st.tone}`}>{st.label}</span>
         </div>
         <V3Preview view={view} item={item} onInfo={setInfo} className="min-h-0 flex-1" />
-        {[...(info?.warnings.map((w) => w.message) ?? []), ...warnings].map((w) => <p key={w} className="flex gap-1 text-[11px] text-amber-600"><AlertTriangle size={12} className="mt-0.5 shrink-0" />{w}</p>)}
+        {/* Fixed height, so moving between posts with more or fewer warnings never resizes the preview. */}
+        <div className="h-16 shrink-0 overflow-y-auto" data-testid="quotes-editor-notes">
+          <p className="text-[11px] text-fg-muted" data-guide="editor-models" title="Set in the brief, under Models and shot shapes">
+            {modelsSummary(view.batch.brief.models, item.presenter, info?.clip ? { ...info.clip, shape: shapeOf(info.clip.width, info.clip.height) } : undefined)}
+          </p>
+          {[...(info?.warnings.map((w) => w.message) ?? []), ...warnings].map((w) => <p key={w} className="flex gap-1 text-[11px] text-amber-600"><AlertTriangle size={12} className="mt-0.5 shrink-0" />{w}</p>)}
+        </div>
       </div>
 
       <div className="flex min-h-0 flex-col gap-4 overflow-y-auto pr-1 text-[12px]">

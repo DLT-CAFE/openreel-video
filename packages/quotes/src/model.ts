@@ -6,6 +6,8 @@
 // in the batch's run folder; binary media (imported cutouts, renders) sit beside it.
 // Characters live once in a shared library and are referenced by id and version.
 
+import { resolveModels, type StageModels } from "./models";
+
 export const QUOTES_FORMAT = "openreel-quotes";
 export const QUOTES_VERSION = 1;
 export const QUOTES_FILE = "quotes.openreel.json";
@@ -62,6 +64,8 @@ export interface Brief {
   readonly exclusions: readonly string[];
   readonly script: ScriptSettings;
   readonly social: SocialSettings;
+  /** The model for each stage and the shot shapes (always whole after normalizeBrief). */
+  readonly models?: StageModels;
   /** Spend ceiling in provider credits (generation stages arrive with providers). */
   readonly budget?: number;
   /** Seed for the allocation order, so a plan is repeatable. */
@@ -202,7 +206,7 @@ export function unknownFields(value: unknown, known: readonly string[], where = 
   return Object.keys(value).filter((k) => !known.includes(k)).map((k) => (where ? `${where}.${k}` : k));
 }
 
-export const BRIEF_FIELDS = ["name", "brand", "handle", "total", "allocation", "characters", "themes", "backgrounds", "presenter", "audience", "speaker", "text", "requiredPhrases", "exclusions", "script", "social", "budget", "seed"] as const;
+export const BRIEF_FIELDS = ["name", "brand", "handle", "total", "allocation", "characters", "themes", "backgrounds", "presenter", "audience", "speaker", "text", "requiredPhrases", "exclusions", "script", "social", "models", "budget", "seed"] as const;
 const SCRIPT_FIELDS = ["pov", "language", "minWords", "maxWords", "tone", "hookType", "ending"];
 const SOCIAL_FIELDS = ["captionLength", "cta", "hashtagCount", "requiredTags", "blockedTerms"];
 
@@ -247,6 +251,7 @@ export function normalizeBrief(v: unknown): Brief {
       requiredTags: strList(so.requiredTags).map(tag),
       blockedTerms: strList(so.blockedTerms),
     },
+    models: resolveModels(b.models),
     ...(typeof b.budget === "number" && b.budget >= 0 ? { budget: Math.round(b.budget) } : {}),
     seed: Math.round(num(b.seed, 0, 2 ** 31, 1)),
   };

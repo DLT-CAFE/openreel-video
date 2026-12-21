@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { planBatch } from "./allocate";
 import { approveItem, DEFAULT_BRIEF, isFinalApproved, newItem, normalizeBatch, normalizeBrief, patchItem, QUOTES_FORMAT, tag } from "./model";
 import { checkScripts, readingTiming, scenesFor, scenesMatchScript, sentencesOf, speakability, splitHook, splitPastedScripts, spokenFormOf, spokenScript, srtFor } from "./script";
-import { layoutCover, layoutV3, photoState, sceneAt, V3, wordStarts, type Measure } from "./v3";
+import { actorCore, actorRect, layoutCover, layoutV3, photoState, sceneAt, V3, wordStarts, type Measure } from "./v3";
+import { resolveModels, shapeOf } from "./models";
 
 const EXAMPLE = "I just want to sleep again. I’m tired of doing sums in the dark at 3am. Rent. Food. How many days until payday? My idea of wealth is turning over and going back to sleep.";
 
@@ -240,5 +241,33 @@ describe("spoken forms keyed without punctuation", () => {
     const f = speakability("Up at 3am, again.");
     expect(f.map((x) => x.word)).toContain("3am");
     expect(spokenScript("Up at 3am, again.", { "3am": "three in the morning" })).toBe("Up at three in the morning, again.");
+  });
+});
+
+describe("models and shot shapes", () => {
+  it("fills a brief's models with defaults: wide takes, 9:16 portraits, green still in the take's shape", () => {
+    const m = resolveModels(undefined);
+    expect(m.take).toEqual({ model: "seedance-2.5", shape: "16:9" });
+    expect(m.portrait.shape).toBe("9:16");
+    expect(m.still.shape).toBe("16:9");
+    const n = resolveModels({ take: { model: "wan-3.0", shape: "4:3" }, voice: { model: "nope" } });
+    expect(n.take).toEqual({ model: "wan-3.0", shape: "4:3" });
+    expect(n.still.shape).toBe("4:3");
+    expect(n.voice.model).toBe("elevenlabs-v4-yapper");
+    expect(normalizeBrief({}).models?.take.shape).toBe("16:9");
+  });
+  it("names a frame's shape", () => {
+    expect(shapeOf(1280, 720)).toBe("16:9");
+    expect(shapeOf(640, 480)).toBe("4:3");
+    expect(shapeOf(480, 854)).toBe("9:16");
+  });
+  it("sizes a wide take by its 9:16 middle, so the person matches a 9:16 take and keeps their sides", () => {
+    const tall = actorRect({ width: 720, height: 1280 });
+    const wide = actorRect({ width: 2276, height: 1280 });
+    expect(wide.h).toBeCloseTo(tall.h, 3);
+    expect(wide.w).toBeGreaterThan(tall.w * 3);
+    const core = actorCore({ width: 2276, height: 1280 });
+    expect(core.x).toBeCloseTo(tall.x, 1);
+    expect(core.w).toBeCloseTo(tall.w, 1);
   });
 });

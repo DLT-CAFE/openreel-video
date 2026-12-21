@@ -392,14 +392,28 @@ export function drawBackdrop(ctx: Ctx, b: Backdrop, helpers: Helpers, t: number,
   ctx.restore();
 }
 
-/** The actor's rectangle on the canvas (bottom-left box, never stretched). */
-export function actorRect(a: { width: number; height: number; placement?: { scale: number; dx: number; dy: number }; push?: number }): { x: number; y: number; w: number; h: number } {
+type ActorSize = { width: number; height: number; placement?: { scale: number; dx: number; dy: number }; push?: number };
+
+/**
+ * The actor's rectangle on the canvas (bottom-left box, never stretched). A frame wider than 9:16
+ * (a 16:9 or 4:3 take) is sized by its central 9:16 slice, so the person comes out the size a 9:16
+ * take gives, and the keyed-out sides carry their shoulders and hands instead of cropping them.
+ */
+export function actorRect(a: ActorSize): { x: number; y: number; w: number; h: number } {
   const box = { w: V3.actor.width, h: V3.height - V3.actor.top };
   const p = a.placement ?? { scale: 1, dx: 0, dy: 0 };
-  const k = Math.min(box.w / a.width, box.h / a.height) * p.scale * (1 + 0.02 * smooth(a.push ?? 0));
+  const core = Math.min(a.width, (a.height * 9) / 16);
+  const k = Math.min(box.w / core, box.h / a.height) * p.scale * (1 + 0.02 * smooth(a.push ?? 0));
   const w = a.width * k;
   const h = a.height * k;
   return { x: V3.actor.x + (box.w - w) / 2 + p.dx, y: V3.height - h + p.dy, w, h };
+}
+
+/** The central 9:16 slice of the actor (where the person is), for overlap checks. */
+export function actorCore(a: ActorSize): { x: number; y: number; w: number; h: number } {
+  const r = actorRect(a);
+  const w = Math.min(r.w, (r.h * 9) / 16);
+  return { x: r.x + (r.w - w) / 2, y: r.y, w, h: r.h };
 }
 
 function drawActor(ctx: Ctx, a: ActorFrame): void {
@@ -527,7 +541,7 @@ export function layoutWarnings(layout: V3Layout, cover: CoverLayout | null, acto
   if (layout.transcriptBottom > V3.handle.reserveTop) out.push({ kind: "transcript", message: "The transcript runs into the handle area: shorten the script" });
   if (cover && !cover.fits) out.push({ kind: "cover", message: "The cover headline doesn't fit at the minimum size: offer a shorter hook" });
   if (actor) {
-    const r = actorRect(actor);
+    const r = actorCore(actor);
     const textLeft = Math.min(...layout.transcript.map((w) => w.x));
     const hits =
       layout.transcript.some((w) => w.y > r.y && w.x < r.x + r.w) ||

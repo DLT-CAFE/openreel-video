@@ -17,6 +17,8 @@ export interface PreviewInfo {
   readonly plan: ItemPlan | null;
   readonly sources: ItemSources | null;
   readonly warnings: readonly LayoutWarning[];
+  /** The attached clip's frame size, once known. */
+  readonly clip?: { readonly width: number; readonly height: number };
 }
 
 export const V3Preview: React.FC<{
@@ -77,7 +79,7 @@ export const V3Preview: React.FC<{
   useEffect(() => {
     if (!plan) return;
     const v = video.current;
-    onInfo?.({ plan, sources, warnings: itemWarnings(plan, item, item.presenter === "still" && sources?.still ? { width: sources.still.naturalWidth, height: sources.still.naturalHeight } : v?.videoWidth ? { width: v.videoWidth, height: v.videoHeight } : undefined) });
+    onInfo?.({ plan, sources, clip: v?.videoWidth ? { width: v.videoWidth, height: v.videoHeight } : undefined, warnings: itemWarnings(plan, item, item.presenter === "still" && sources?.still ? { width: sources.still.naturalWidth, height: sources.still.naturalHeight } : v?.videoWidth ? { width: v.videoWidth, height: v.videoHeight } : undefined) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [plan, sources]);
 
@@ -132,11 +134,13 @@ export const V3Preview: React.FC<{
 
   return (
     <div className={`flex min-h-0 flex-col gap-2 ${className ?? ""}`}>
-      <div className="relative min-h-0 flex-1">
-        <canvas ref={canvas} width={W} height={H} className="mx-auto block h-full max-h-full max-w-full rounded-md shadow-lg" style={{ aspectRatio: `${W} / ${H}` }} data-testid="quote-preview" />
+      {/* The largest 4:5 box that fits, whatever the window or the lines around it do: the canvas never stretches. */}
+      <div className="relative min-h-0 flex-1" style={{ containerType: "size" }}>
+        <canvas ref={canvas} width={W} height={H} className="absolute left-1/2 top-0 block -translate-x-1/2 rounded-md shadow-lg"
+          style={{ width: `min(100cqw, calc(100cqh * ${W} / ${H}))`, aspectRatio: `${W} / ${H}`, height: "auto" }} data-testid="quote-preview" />
         {!sources && <div className="absolute inset-0 grid place-items-center text-[12px] text-fg-muted">Loading…</div>}
+        {sources?.problems.length ? <p className="absolute inset-x-2 bottom-2 rounded bg-bg/90 px-2 py-1 text-[11px] text-amber-600">{sources.problems.join(" · ")}</p> : null}
       </div>
-      {sources?.problems.length ? <p className="text-[11px] text-amber-600">{sources.problems.join(" · ")}</p> : null}
       <div className="flex items-center gap-2 text-[11px]">
         <button type="button" onClick={() => { setCover(false); if (plan && t >= plan.total - 0.05) setT(0); setPlaying((p) => !p); }} className="grid h-7 w-7 place-items-center rounded-md border border-border hover:bg-bg-2" aria-label={playing ? "Pause" : "Play"}>
           {playing ? <Pause size={13} /> : <Play size={13} />}
@@ -146,7 +150,7 @@ export const V3Preview: React.FC<{
         <span className="w-24 text-right font-mono text-fg-muted">{t.toFixed(2)} / {(plan?.total ?? 0).toFixed(2)}s</span>
         <button type="button" onClick={() => { setPlaying(false); setCover((c) => !c); }} aria-pressed={cover} className={`h-7 rounded-md border px-2 ${cover ? "border-accent bg-accent/10 text-accent" : "border-border hover:bg-bg-2"}`}>Cover</button>
       </div>
-      {plan && scene && !cover && <p className="truncate text-[11px] text-fg-muted">Scene {scene.scene + 1} of {plan.scenes.length}: {plan.scenes[scene.scene]?.replace(/\|/g, " / ")}</p>}
+      <p className="h-4 truncate text-[11px] text-fg-muted">{plan && scene && !cover && plan.scenes.length ? `Scene ${scene.scene + 1} of ${plan.scenes.length}: ${plan.scenes[scene.scene]?.replace(/\|/g, " / ")}` : cover ? "Cover" : ""}</p>
     </div>
   );
 };

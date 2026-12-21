@@ -4,6 +4,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Check, Loader2, Sparkles } from "lucide-react";
 import { ALLOCATIONS, BACKGROUNDS, DEFAULT_BRIEF, PRESENTER_MODES, type Brief, type Plan } from "@openreel/quotes";
+import { ModelsPanel } from "./ModelsPanel";
 import { characterFileUrl, listCharacters, planBrief, type CharacterView } from "../../../services/dltcafe/quotes/quotes-api";
 
 const PRESENTER_LABEL = { actor: "Speaking actor", still: "Still cutout", none: "No actor" } as const;
@@ -149,6 +150,8 @@ export const BriefPanel: React.FC<{
             <Label title="Blocked tags and terms" className="col-span-2"><input className={field} value={brief.social.blockedTerms.join(", ")} onChange={(e) => set("social", { ...brief.social, blockedTerms: list(e.target.value) })} /></Label>
           </div>
         </section>
+
+        <ModelsPanel models={brief.models} onChange={(m) => set("models", m)} />
       </div>
 
       <aside className="flex flex-col gap-3 lg:sticky lg:top-0 lg:self-start">

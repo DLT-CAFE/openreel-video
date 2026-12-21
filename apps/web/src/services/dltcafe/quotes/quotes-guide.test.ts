@@ -32,7 +32,7 @@ describe("quotes guide card placement", () => {
 
 describe("quotes guide steps", () => {
   const dir = join(__dirname, "../../../components/dltcafe/quotes");
-  const source = ["BatchStudio.tsx", "BriefPanel.tsx", "ReviewPanel.tsx"].map((f) => readFileSync(join(dir, f), "utf8")).join("\n");
+  const source = ["BatchStudio.tsx", "BriefPanel.tsx", "ReviewPanel.tsx", "ModelsPanel.tsx"].map((f) => readFileSync(join(dir, f), "utf8")).join("\n");
   it("points every step at a control that is marked in the studio", () => {
     for (const [screen, steps] of Object.entries(GUIDE_STEPS)) {
       expect(steps.length, screen).toBeGreaterThan(2);

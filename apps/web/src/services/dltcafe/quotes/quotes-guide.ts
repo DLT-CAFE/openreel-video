@@ -18,6 +18,7 @@ const BRIEF_SETTINGS: readonly GuideStep[] = [
   { target: "brief-themes", title: "Themes and backgrounds", body: "Type the themes, separated by commas, and pick the backgrounds: cream, paper or photo. Each one is combined with the characters to make the rows." },
   { target: "brief-script", title: "Script rules", body: "Set the voice, length and tone, plus phrases every script must use or avoid. These rules are checked on every row." },
   { target: "brief-social", title: "Caption and hashtags", body: "Caption length, how many hashtags, a call to action, and any tags or words that must never appear." },
+  { target: "brief-models", title: "Models and shot shapes", body: "Which model makes each part (portrait, voice, actor take, lip sync…) and its price. Takes are shot wide so the actor isn't cut off at the shoulders; portraits and covers stay 9:16." },
   { target: "brief-allocation", title: "Check the plan", body: "Allocation decides how the combinations become rows. Before you go on, read the row count, duplicates, warnings and the table of planned rows." },
 ];
 
@@ -42,7 +43,7 @@ export const GUIDE_STEPS: Record<GuideScreen, readonly GuideStep[]> = {
     { target: "studio-guide", title: "Open this guide again", body: "Each screen has its own short guide. Click here whenever you want to see it." },
   ],
   editor: [
-    { target: "editor-preview", title: "Live preview", body: "Play, scrub, or press Cover to see the still that's used as the thumbnail. Warnings appear underneath: fix them before you approve." },
+    { target: "editor-preview", title: "Live preview", body: "Play, scrub, or press Cover to see the still that's used as the thumbnail. Underneath: the models this post uses, the attached clip's shape, and any warnings to fix before you approve." },
     { target: "editor-approve", title: "Approve in two steps", body: "First approve the script, then approve the post once it looks right. Only fully approved posts can be exported. Reject keeps a reason; Reopen lets you edit again." },
     { target: "editor-choices", title: "Change this post", body: "Swap the character, presenter, background or theme for this post only. The preview updates straight away." },
     { target: "editor-script", title: "The script", body: "The first sentence becomes the cover headline, so keep it short: it has to fit in about three lines. Numbers and short forms get a spoken form for the voice." },
