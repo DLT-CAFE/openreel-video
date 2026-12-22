@@ -67,7 +67,11 @@ export const QuotesGuide: React.FC<{ screen: GuideScreen; open: boolean; onOpenC
       height: Math.min(rect.top + rect.height, window.innerHeight) - Math.max(rect.top, 0),
     };
     setCardPos(placeCard(vis, { width, height }, { width: window.innerWidth, height: window.innerHeight }));
-  }, [open, rect, index]);
+    // `step` is a dependency: a step with no control (the welcome card) leaves rect at null and
+    // index at 0, so without it the card was never placed and stayed hidden behind the dimmer.
+  }, [open, rect, index, step]);
+
+  useEffect(() => { if (!open) setCardPos(null); }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -94,7 +98,7 @@ export const QuotesGuide: React.FC<{ screen: GuideScreen; open: boolean; onOpenC
       {/* Clicks outside the card do nothing, so the studio can't change under the guide. */}
       <div className="absolute inset-0" onClick={(e) => e.stopPropagation()} />
       <div ref={card} className="absolute w-[320px] rounded-xl border border-border bg-bg-1 p-4 text-fg shadow-2xl"
-        style={cardPos ?? { left: 0, top: 0, visibility: "hidden" }}>
+        style={cardPos ?? { left: "50%", top: "50%", transform: "translate(-50%, -50%)" }}>
         <div className="mb-1 flex items-start gap-2">
           <span className="mt-0.5 shrink-0 rounded-full bg-accent px-1.5 text-[10px] font-semibold leading-4 text-white">{index + 1}/{steps.length}</span>
           <h3 className="flex-1 text-[14px] font-semibold leading-5">{step.title}</h3>
